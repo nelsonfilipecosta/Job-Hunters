@@ -59,7 +59,7 @@
 #   Tonic Easy Medical, Outsystems, Booking.com, Loka, Zendesk, Revolut, Norrin,
 #   Codacy (Personio), Defined.ai, Priberam, Visor.ai, Automaise, YData, Lakera,
 #   LatticeFlow, Unique, Supertext, Squirro, Starmind, Visium, AlpineAI, Kaiko,
-#   Nexthink, Modulos, Unit8, Spitch, Trillium Labs, Midjourney.
+#   Nexthink, Modulos, Unit8, Spitch, Trillium Labs, Midjourney, Defined.ai.
 # Reachable only via the promotion loop (or by checking manually).
 #
 # Workday tenants (NVIDIA, IBM, Intel, Adobe, Salesforce, Qualcomm) become
@@ -114,3 +114,15 @@
 - { slug: n8n, name: n8n, ats: ashby, token: n8n, tier: infra }
 - { slug: quillbot, name: QuillBot, ats: greenhouse, token: quillbot, tier: discovered }
 - { slug: higgsfield, name: Higgsfield, ats: ashby, token: higgsfieldai, tier: discovered }
+- { slug: fastino-labs, name: Fastino Labs, ats: ashby, token: fastino-ai, tier: lab }
+- { slug: doctrine, name: Doctrine, ats: lever, token: doctrine, tier: discovered }
+- { slug: oura, name: Oura, ats: greenhouse, token: oura, tier: discovered }
+- { slug: roku, name: Roku, ats: greenhouse, token: roku, tier: bigtech }
+- { slug: tebi, name: Tebi, ats: ashby, token: tebi, tier: discovered }
+- { slug: photoroom, name: Photoroom, ats: ashby, token: photoroom, tier: discovered }
+- { slug: pragmatike, name: Pragmatike, ats: ashby, token: pragmatike, tier: discovered }
+- { slug: adjoe, name: adjoe, ats: ashby, token: adjoe, tier: discovered }
+- { slug: owkin, name: Owkin, ats: ashby, token: owkin, tier: lab }
+- { slug: reducto, name: Reducto, ats: ashby, token: reducto, tier: infra }
+- { slug: albs-labs, name: Albs Labs, ats: ashby, token: albslabs, tier: discovered }
+- { slug: juro, name: Juro, ats: ashby, token: juro, tier: discovered }
