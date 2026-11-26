@@ -24,7 +24,6 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlparse
 
 import httpx2
 
@@ -148,7 +147,7 @@ class EightyThousandHoursSource(AirtableSource):
             raw=record,
             posted_at=parse_iso_datetime(fields.get("Date published")),
             company_name=_text(fields["!Org"]),
-            careers_url=_board_link(vacancy) or _board_link(vacancies_page) or vacancies_page,
+            careers_url=vacancy if _names_a_board(vacancy) else vacancies_page,
         )
 
 
@@ -196,19 +195,9 @@ def _unquote(value: Any) -> str | None:
     return _text(value).strip('"').strip() or None
 
 
-def _board_link(url: str | None) -> str | None:
-    """The link when it names a Greenhouse, Lever or Ashby board unambiguously, else None.
-
-    `token_from_url` stops at the first character a token cannot hold, so a board
-    named `Gray%20Swan%20AI` or `far.ai` would come out as `gray` or `far` and the
-    probe would try somebody else's board. Only a link whose whole path segment is
-    the token is passed on.
-    """
+def _names_a_board(url: str | None) -> bool:
+    """Whether a link names a Greenhouse, Lever or Ashby board for the probe to try first."""
     # Imported here because `probe` imports this package for its HTTP helpers.
     from ..probe import token_from_url
 
-    hint = token_from_url(url)
-    if hint is None or url is None:
-        return None
-    segments = [segment.lower() for segment in urlparse(url).path.split("/") if segment]
-    return url if hint[1] in segments else None
+    return token_from_url(url) is not None

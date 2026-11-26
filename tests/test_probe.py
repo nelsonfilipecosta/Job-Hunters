@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import httpx2
+import pytest
 
-from job_hunters.probe import probe, slug_variants
+from job_hunters.probe import probe, slug_variants, token_from_url
 
 
 def test_slug_variants_cover_the_spellings_the_watchlist_needed() -> None:
@@ -49,3 +50,40 @@ def test_probe_with_nothing_found_returns_empty() -> None:
     """When every board answers 404, probing returns no hits at all."""
     client = httpx2.Client(transport=httpx2.MockTransport(lambda r: httpx2.Response(404)))
     assert probe("Nobody", client=client) == []
+
+
+@pytest.mark.parametrize(
+    ("url", "board"),
+    [
+        ("https://jobs.ashbyhq.com/far.ai/50a65dc0?embed=js", ("ashby", "far.ai")),
+        ("https://jobs.ashbyhq.com/Gray%20Swan%20AI/2ade8bba", ("ashby", "gray swan ai")),
+        ("https://job-boards.greenhouse.io/anthropic/jobs/4980430008", ("greenhouse", "anthropic")),
+        ("https://boards.greenhouse.io/embed/job_app?for=twosixtechnologies&token=6228304004",
+         ("greenhouse", "twosixtechnologies")),
+        ("https://boards.greenhouse.io/embed/job_board?for=anthropic", ("greenhouse", "anthropic")),
+        ("https://jobs.lever.co/convergentresearch/3f1c", ("lever", "convergentresearch")),
+        ("jobs.ashbyhq.com/prior-labs", ("ashby", "prior-labs")),
+    ],
+)
+def test_a_board_link_names_its_whole_board(url: str, board: tuple[str, str]) -> None:
+    """The whole first path segment is the board, so dots and spaces are kept, and an embed link names it in `for=`."""
+    assert token_from_url(url) == board
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        None,
+        "",
+        "https://www.far.ai/careers",
+        "https://boards.greenhouse.io/embed/job_app?token=6228304004",
+        "https://jobs.ashbyhq.com/",
+        "https://example.com/apply?next=https://jobs.lever.co/acme",
+        "careers@steg.ai",
+        "https://jobs.ashbyhq.com/acme%2Fjobs",
+        "http://[::1",
+    ],
+)
+def test_a_link_that_names_no_board_gives_no_hint(url: str | None) -> None:
+    """A careers page, an embed link without `for=` or a board host mentioned only in a query names no board."""
+    assert token_from_url(url) is None

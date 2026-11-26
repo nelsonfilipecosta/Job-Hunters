@@ -230,6 +230,16 @@ def test_a_structured_source_s_careers_link_reaches_the_probe(session: Session) 
     assert candidate.careers_url == "https://job-boards.greenhouse.io/goodfire/jobs/1"
 
 
+def test_a_board_name_with_a_dot_reaches_the_probe_whole(session: Session) -> None:
+    """`jobs.ashbyhq.com/far.ai` is tried as `far.ai` and never cut to `far`, the board of somebody else."""
+    prober = FakeProber({"far ai": [board("ashby", "far", 40), board("ashby", "far.ai", 23)]})
+    posting = sighting("1", "FAR AI", careers_url="https://jobs.ashbyhq.com/far.ai/50a65dc0")
+    _run(session, _remoteok(posting), prober=prober)
+    assert prober.calls == [("FAR AI", ("far.ai",))]
+    [candidate] = _candidates(session)
+    assert (candidate.ats_type, candidate.ats_token) == ("ashby", "far.ai")
+
+
 def test_a_careers_link_naming_a_board_is_tried_first_and_wins(session: Session) -> None:
     """The token in `jobs.ashbyhq.com/prior-labs` beats a busier board under another spelling."""
     extractor, _ = _extractor(

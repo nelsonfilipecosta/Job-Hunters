@@ -28,6 +28,7 @@ from job_hunters.sources import (
     replay_posting,
 )
 from job_hunters.config import AirtableTable
+from job_hunters.probe import token_from_url
 from job_hunters.sources.hn import ITEM_URL, SEARCH_URL
 
 FIXTURES = Path(__file__).parent / "fixtures" / "discover"
@@ -246,12 +247,35 @@ def test_80000_hours_names_the_org_and_passes_a_clean_board_link_to_the_probe() 
     assert replay_posting("eighty_k", anthropic.raw) == anthropic
 
 
-def test_80000_hours_never_hints_a_board_whose_name_would_be_cut_short() -> None:
-    """`jobs.ashbyhq.com/far.ai` would read as the board `far`, so the careers page is used instead."""
+def test_80000_hours_passes_a_board_whose_name_holds_a_dot() -> None:
+    """`jobs.ashbyhq.com/far.ai` names the board `far.ai` whole, so the apply link goes to the probe."""
     result = _airtable(EightyThousandHoursSource, [_load("eighty_k.json")]).fetch()
     far = next(item for item in result.items if item.company_name == "FAR AI")
-    assert "ashbyhq.com/far.ai" in far.url
-    assert far.careers_url == far.raw["fields"]["Org's vacancies page"]
+    assert far.careers_url == far.url
+    assert token_from_url(far.careers_url) == ("ashby", "far.ai")
+
+
+def _row_with(**fields) -> dict:
+    """One recorded 80,000 Hours row with some of its columns replaced."""
+    record = _load("eighty_k.json")["records"][0]
+    return {**record, "fields": {**record["fields"], **fields}}
+
+
+def test_80000_hours_reads_a_greenhouse_embed_link_by_the_board_it_names() -> None:
+    """An `embed/job_app?for=` apply link names its board in the query, never the word `embed`."""
+    link = "https://job-boards.greenhouse.io/embed/job_app?for=twosixtechnologies&token=6228304004"
+    posting = EightyThousandHoursSource._to_posting(_row_with(**{"Vacancy Button": link}))
+    assert posting.careers_url == link
+    assert token_from_url(posting.careers_url) == ("greenhouse", "twosixtechnologies")
+
+
+def test_80000_hours_falls_back_to_a_careers_page_that_names_a_board_whole() -> None:
+    """When the apply link names no board, the vacancies page is passed on and read whole."""
+    posting = EightyThousandHoursSource._to_posting(_row_with(**{
+        "Vacancy Button": "https://www.example.org/jobs/1",
+        "Org's vacancies page": "https://jobs.ashbyhq.com/far.ai",
+    }))
+    assert token_from_url(posting.careers_url) == ("ashby", "far.ai")
 
 
 def test_80000_hours_falls_back_to_the_careers_page_when_no_link_names_a_board() -> None:
