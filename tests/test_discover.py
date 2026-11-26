@@ -219,6 +219,17 @@ def test_a_posting_the_model_cannot_name_is_remembered_but_not_queued(session: S
     assert len(client.requests) == 1
 
 
+def test_a_structured_source_s_careers_link_reaches_the_probe(session: Session) -> None:
+    """An aggregator that names the board in its apply link spares the probe a guess."""
+    prober = FakeProber({"goodfire": [board("ashby", "goodfire-ai", 40), board("greenhouse", "goodfire", 5)]})
+    posting = sighting("1", "Goodfire", careers_url="https://job-boards.greenhouse.io/goodfire/jobs/1")
+    _run(session, _remoteok(posting), prober=prober)
+    assert prober.calls == [("Goodfire", ("goodfire",))]
+    [candidate] = _candidates(session)
+    assert (candidate.ats_type, candidate.ats_token) == ("greenhouse", "goodfire")
+    assert candidate.careers_url == "https://job-boards.greenhouse.io/goodfire/jobs/1"
+
+
 def test_a_careers_link_naming_a_board_is_tried_first_and_wins(session: Session) -> None:
     """The token in `jobs.ashbyhq.com/prior-labs` beats a busier board under another spelling."""
     extractor, _ = _extractor(

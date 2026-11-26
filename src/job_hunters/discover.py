@@ -286,7 +286,7 @@ def scan_source(
         if dry_run:
             continue
 
-        name, roles, careers_url = posting.company_name, [posting.title], None
+        name, roles, careers_url = posting.company_name, [posting.title], posting.careers_url
         if name is None:
             if budget.stopped is not None or budget.remaining <= 0:
                 outcome.capped += 1
@@ -506,7 +506,7 @@ def run_discover(
         for name in names:
             try:
                 with session_scope() as session:
-                    adapter = cache.get(name) or get_discover_source(name)
+                    adapter = cache.get(name) or get_discover_source(name, config)
                     cache[name] = adapter
                     report.sources.append(scan_source(
                         session, adapter, prefilter=prefilter, watched=watched, extractor=lazy,
