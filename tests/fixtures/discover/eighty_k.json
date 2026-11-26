@@ -1,0 +1,84 @@
+{
+ "records": [
+  {
+   "id": "rec0YZRy9ReKl9Fuw",
+   "createdTime": "2026-11-26T14:37:14.000Z",
+   "fields": {
+    "!Description (from Org (manual))": "[Anthropic](https://www.anthropic.com/) is a frontier AI research and product company, with teams working on alignment, policy, and security. <br><br> **Our Take On This Organisation**: The frontier companies are speeding toward recursive self-improvement, which could lead to us rapidly losing control of AI and our world. We think this is gambling with our future. You should only take a safety rol",
+    "!Salary (display)": "$315,000 - $560,000",
+    "!Role type": "Research, Software engineering",
+    "!Position": [
+     "Full-time"
+    ],
+    "!MinimumExperienceLevel": [
+     "Mid (5-9 years experience)",
+     "Senior (10+ years experience)"
+    ],
+    "!Date it closes": "2050-01-01",
+    "Org's home page": "https://www.anthropic.com/",
+    "!Title": "Research Engineer, Interpretability",
+    "!Problem area (filters)": "1. AI safety & policy",
+    "!Required degree": "Undergraduate degree or less",
+    "Org's vacancies page": "https://www.anthropic.com/jobs",
+    "Date published": "2025-11-10",
+    "Vacancy Button": "https://job-boards.greenhouse.io/anthropic/jobs/4980430008",
+    "!Description": "* In this role, you'll develop tools and conduct experiments to reverse-engineer how neural networks work, helping make AI systems safer and more interpretable.\n* Implement and analyze research experiments in both small toy scenarios and large-scale models.\n* Set up and optimize research workflows to run efficiently and reliably at scale.\n* Build tools and abstractions that support rapid experimen",
+    "!Org": "Anthropic",
+    "!Location": "San Francisco Bay Area.USA"
+   }
+  },
+  {
+   "id": "rec0Jc345uwnT53ng",
+   "createdTime": "2026-11-26T14:37:14.000Z",
+   "fields": {
+    "!Description (from Org (manual))": "[FAR AI](https://far.ai/) aims to ensure AI systems are trustworthy and beneficial to society. They incubate and accelerate research agendas that are too resource-intensive for academia but not yet ready for commercialisation by industry.",
+    "!Salary (display)": "$115,000 - $180,000",
+    "!Role type": "Strategy, Management",
+    "!Position": [
+     "Full-time"
+    ],
+    "!MinimumExperienceLevel": [
+     "Mid (5-9 years experience)"
+    ],
+    "!Date it closes": "2050-01-01",
+    "Org's home page": "https://far.ai/",
+    "!Title": "Senior Programs and Strategy Manager",
+    "!Problem area (filters)": "1. AI safety & policy",
+    "!Required degree": "Undergraduate degree or less",
+    "Org's vacancies page": "https://www.far.ai/careers",
+    "Date published": "2025-10-01",
+    "Vacancy Button": "https://jobs.ashbyhq.com/far.ai/50a65dc0-eaa2-4a33-856f-316cf7fe4fb6?embed=js",
+    "Highlighted role": true,
+    "!Description": "* In this role, you'll shape FAR.AI's flagship AI safety events by developing content strategy and curating impactful agendas.\n* Identify and pitch new event ideas that catalyze progress in AI safety research and field development.\n* Design comprehensive event agendas, select speakers, and manage high-level stakeholders across the AI safety ecosystem.\n* Manage speaker content and agenda flow durin",
+    "!Org": "FAR AI",
+    "!Location": "San Francisco Bay Area.USA, Remote.USA, Remote.Global"
+   }
+  },
+  {
+   "id": "rec0V4benyISVOj4H",
+   "createdTime": "2026-11-26T14:37:16.000Z",
+   "fields": {
+    "!Description (from Org (manual))": "[AIXI Labs](https://www.aixi.uk/) is an AI safety research nonprofit specialising in algorithmic information theoretic foundations of AI agents.",
+    "!Salary (display)": "£120,000 - £160,000",
+    "!Role type": "Research, Software engineering",
+    "!Position": [
+     "Full-time"
+    ],
+    "!MinimumExperienceLevel": [
+     "Junior (1-4 years experience)"
+    ],
+    "!Date it closes": "2050-01-01",
+    "Org's home page": "https://www.aixi.uk/",
+    "!Title": "Machine Learning Research Scientist",
+    "!Problem area (filters)": "1. AI safety & policy",
+    "!Required degree": "Undergraduate degree or less",
+    "Org's vacancies page": "https://www.aixi.uk/team/opportunities/",
+    "Date published": "2026-07-02",
+    "Vacancy Button": "https://www.aixi.uk/team/opportunities/ml-research-scientist/",
+    "!Description": "* In this role, you'll design and run experiments on LLM-based agents to test safety risks such as deception and power-seeking behaviour.\n* Build and evaluate safety mitigations motivated by theoretical research, reporting honestly on what works and what doesn't.\n* Help shape the research agenda by identifying and driving high-impact experiments as part of a three-person team.\n* Contribute to pape",
+    "!Org": "AIXI Labs",
+    "!Location": "London.UK"
+   }
+  }
+ ]
+}

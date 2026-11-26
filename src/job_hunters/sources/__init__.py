@@ -10,10 +10,14 @@ An ATS adapter is given a company and fetches its board. A `discover` source is
 given nothing and fetches whatever the site lists, naming the company itself.
 
 To add an ATS or a `discover` source: write the module and add one line here.
+A source that needs settings also defines `from_config(config)`.
 """
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+from .airtable import EightyThousandHoursSource, ProbablyGoodSource
 from .arbeitnow import ArbeitnowSource
 from .ashby import AshbyAdapter
 from .ashby import PAGE_URL as ASHBY_PAGE
@@ -25,6 +29,9 @@ from .lever import PAGE_URL as LEVER_PAGE
 from .lever import LeverAdapter
 from .remoteok import RemoteOkSource
 from .remotive import RemotiveSource
+
+if TYPE_CHECKING:
+    from ..config import AppConfig
 
 ADAPTERS: dict[str, type[JobSource]] = {
     "greenhouse": GreenhouseAdapter,
@@ -52,6 +59,8 @@ DISCOVER_SOURCES: dict[str, type[DiscoverSource]] = {
     "remoteok": RemoteOkSource,
     "arbeitnow": ArbeitnowSource,
     "remotive": RemotiveSource,
+    "eighty_k": EightyThousandHoursSource,
+    "probably_good": ProbablyGoodSource,
 }
 
 
@@ -64,13 +73,25 @@ def get_adapter(ats_type: str) -> JobSource:
         raise KeyError(f"No adapter for ats_type {ats_type!r} (known: {known})") from None
 
 
-def get_discover_source(name: str) -> DiscoverSource:
-    """Instantiates the `discover` source with this name or raises a readable KeyError."""
+def get_discover_source(name: str, config: AppConfig | None = None) -> DiscoverSource:
+    """Instantiates the `discover` source with this name or raises a readable KeyError.
+
+    A source that needs settings (the Airtable boards need a table and a token)
+    builds itself from `config`, which is loaded from disk when not given.
+    """
     try:
-        return DISCOVER_SOURCES[name]()
+        source = DISCOVER_SOURCES[name]
     except KeyError:
         known = ", ".join(sorted(DISCOVER_SOURCES))
         raise KeyError(f"No discover source named {name!r} (known: {known})") from None
+    from_config = getattr(source, "from_config", None)
+    if from_config is None:
+        return source()
+    if config is None:
+        from ..config import load_all
+
+        config = load_all()
+    return from_config(config)
 
 
 def replay_posting(source: str, raw: dict) -> RawPosting:
@@ -96,11 +117,13 @@ __all__ = [
     "ArbeitnowSource",
     "AshbyAdapter",
     "DiscoverSource",
+    "EightyThousandHoursSource",
     "FetchResult",
     "GreenhouseAdapter",
     "HackerNewsSource",
     "JobSource",
     "LeverAdapter",
+    "ProbablyGoodSource",
     "RawPosting",
     "RemoteOkSource",
     "RemotiveSource",

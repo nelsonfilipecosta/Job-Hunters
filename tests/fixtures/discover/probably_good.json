@@ -1,0 +1,52 @@
+{
+ "records": [
+  {
+   "id": "rec09FfwtwJvTfENH",
+   "createdTime": "2026-11-26T15:00:22.000Z",
+   "fields": {
+    "Education": "Undergraduate Degree or Less",
+    "Skill Sets": "Operations",
+    "Organization": "Google DeepMind",
+    "Job Title": "Technical Program Manager, Responsibility",
+    "Country": "United Kingdom",
+    "Region": "Western Europe",
+    "City / State": "London",
+    "Cause Area(s)": "AI Safety & Policy, Biosecurity",
+    "Org Description": "Google DeepMind is an AI research laboratory that develops advanced AI systems and conducts foundational safety research.\n",
+    "Experience": "Mid (5–9y)",
+    "Job Description": "Lead end-to-end technical delivery of AI safety evaluation and red-teaming programs across model lifecycles at a frontier AI lab.\n- Translate complex safety risks and scientific milestones into measurable engineering goals, roadmaps, and compute allocation strategies.\n- Partner with engineers, researchers, and product managers to build cross-functional alignment on CBRNE evaluation pipelines and m",
+    "Remote": "0 checked out of 1",
+    "Date Added": "2026-10-20",
+    "Role": "Technical Program Manager, Responsibility at Google DeepMind",
+    "Location(s)": "\"London, UK\"",
+    "Role Type": "Full-Time",
+    "Job URL": "https://go.probablygood.org/UILVPD"
+   }
+  },
+  {
+   "id": "rec03xMnRRPJBGmjh",
+   "createdTime": "2026-11-26T15:00:25.000Z",
+   "fields": {
+    "Education": "Undergraduate Degree or Less",
+    "Salary Range": "$80,000 - $165,000",
+    "Skill Sets": "Communications & Outreach",
+    "Min Salary (USD)": 80000,
+    "Organization": "Center for a New American Security (CNAS)",
+    "Job Title": "(Senior) Editor, AI Policy Lab",
+    "Country": "United States",
+    "Region": "North America",
+    "City / State": "Washington D.C.",
+    "Cause Area(s)": "AI Safety & Policy",
+    "Org Description": "The Center for a New American Security is an independent nonprofit that develops national security and defense policy research to inform US government decision-making.\n",
+    "Experience": "Mid (5–9y), Senior (10y+)",
+    "Job Description": "Edit and develop AI policy research and commentary for national security audiences at a new think tank lab.\n- Top-edit and line-edit reports, analysis, and commentary on AI safety, security, economic competition, and geopolitics.\n- Shape editorial standards, workflows, and outputs for the AI Policy Lab while mentoring policy writers.\n- Coordinate with researchers, communications teams, and externa",
+    "Remote": "0 checked out of 1",
+    "Date Added": "2026-11-20",
+    "Role": "(Senior) Editor, AI Policy Lab at Center for a New American Security (CNAS)",
+    "Location(s)": "\"Washington D.C., USA\"",
+    "Role Type": "Full-Time",
+    "Job URL": "https://go.probablygood.org/undefined"
+   }
+  }
+ ]
+}
