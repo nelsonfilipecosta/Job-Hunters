@@ -288,16 +288,47 @@ class DiscoverSourcesConfig(StrictModel):
     remoteok: bool = True
     arbeitnow: bool = True
     remotive: bool = True
+    # The two Airtable boards are off unless switched on, because each also needs
+    # its table under `discover.tables` and `AIRTABLE_TOKEN` in `.env`.
+    eighty_k: bool = False
+    probably_good: bool = False
 
     def enabled(self) -> list[str]:
         """The names of the sources switched on, in the order they are declared."""
         return [name for name, on in self if on]
 
 
+class AirtableTable(StrictModel):
+    """One synced Airtable table named by the two ids in its URL."""
+
+    base: str = Field(pattern=r"^app[A-Za-z0-9]{14}$")
+    table: str = Field(pattern=r"^tbl[A-Za-z0-9]{14}$")
+
+
+class DiscoverTablesConfig(StrictModel):
+    """Where each Airtable source reads its rows. Each table is a copy of the board synced
+    into your own account."""
+
+    eighty_k: AirtableTable | None = None
+    probably_good: AirtableTable | None = None
+
+
 class DiscoverConfig(StrictModel):
     sources: DiscoverSourcesConfig = DiscoverSourcesConfig()
+    tables: DiscoverTablesConfig = DiscoverTablesConfig()
     max_extractions_per_run: int = Field(default=100, gt=0)
     reprobe_after_days: int = Field(default=7, ge=1)
+
+    @model_validator(mode="after")
+    def _tables_for_switched_on_sources(self) -> DiscoverConfig:
+        """Rejects an Airtable source that is switched on with no table to read."""
+        for name in type(self.tables).model_fields:
+            if getattr(self.sources, name) and getattr(self.tables, name) is None:
+                raise ValueError(
+                    f"discover.sources.{name} is on but discover.tables.{name} is not set. "
+                    f"Give it the base and table ids from the URL of the synced table."
+                )
+        return self
 
 
 class SystemConfig(StrictModel):
@@ -397,14 +428,17 @@ class Secrets(BaseSettings):
         extra="ignore",
     )
 
-    anthropic_api_key: SecretStr | None = None  # Phase 2: the judge
-    smtp_password: SecretStr | None = None  # Phase 3: the digest email
-    action_token_secret: SecretStr | None = None  # Phase 4: signed action links
+    anthropic_api_key: SecretStr | None = None
+    smtp_password: SecretStr | None = None
+    action_token_secret: SecretStr | None = None
 
-    # Phase 3: who the digest goes to, what it is sent as and the account it authenticates with.
+    # Who the digest goes to, what it is sent as and the account it authenticates with.
     digest_to: SecretStr | None = None
     digest_from: SecretStr | None = None
     smtp_username: SecretStr | None = None
+
+    # Reads the two Airtable job boards that `discover` synced into your account.
+    airtable_token: SecretStr | None = None
 
     @field_validator("digest_to", "digest_from", "smtp_username")
     @classmethod
