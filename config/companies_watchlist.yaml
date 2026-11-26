@@ -132,7 +132,7 @@
 - { slug: sash, name: SASH, ats: ashby, token: sash, tier: infra }
 - { slug: securebio, name: SecureBio, ats: ashby, token: securebio, tier: lab }
 - { slug: lila-sciences, name: Lila Sciences, ats: greenhouse, token: lilasciences, tier: lab }
-- { slug: far-ai, name: FAR AI, ats: lever, token: far-ai, tier: lab }
+- { slug: far-ai, name: FAR AI, ats: ashby, token: far.ai, tier: lab }
 - { slug: biohub, name: Biohub, ats: greenhouse, token: biohub, tier: lab }
 - { slug: elicit, name: Elicit, ats: ashby, token: elicit, tier: lab }
 - { slug: irregular, name: Irregular, ats: ashby, token: irregular, tier: discovered }
@@ -140,11 +140,11 @@
 - { slug: resolution, name: Resolution, ats: ashby, token: resolution, tier: lab }
 - { slug: reddit, name: Reddit, ats: greenhouse, token: reddit, tier: bigtech }
 - { slug: astera, name: Astera, ats: ashby, token: astera, tier: discovered }
-- { slug: oath-technologies, name: Oath Technologies, ats: lever, token: convergentresearch, tier: discovered }
+- { slug: convergent-research, name: Convergent Research, ats: lever, token: convergentresearch, tier: discovered }
 - { slug: wemolo, name: Wemolo, ats: ashby, token: wemolo, tier: discovered }
 - { slug: 10a-labs, name: "10a Labs", ats: greenhouse, token: 10alabs, tier: discovered }
 - { slug: white-circle, name: White Circle, ats: ashby, token: whitecircle, tier: discovered }
-- { slug: center-for-ai-risk-management-and-alignment, name: Center for AI Risk Management and Alignment, ats: lever, token: futureof-life, tier: lab }
+- { slug: future-of-life, name: Future of Life, ats: lever, token: futureof-life, tier: lab }
 - { slug: meridian-labs, name: Meridian Labs, ats: greenhouse, token: meridian, tier: lab }
 - { slug: center-for-ai-safety, name: Center for AI Safety, ats: greenhouse, token: centerforartificialintelligencesafetyinc, tier: lab }
 - { slug: valthos, name: Valthos, ats: ashby, token: valthos, tier: discovered }
