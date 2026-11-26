@@ -52,7 +52,7 @@ class LeverAdapter:
 
     @staticmethod
     def _to_posting(posting: dict) -> RawPosting:
-        """Converts one Greenhouse job into the shape every adapter returns."""
+        """Converts one Lever posting into the shape every adapter returns."""
         categories = posting.get("categories") or {}
         all_locations = tuple(categories.get("allLocations") or ())
         location = categories.get("location")

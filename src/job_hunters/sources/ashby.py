@@ -64,7 +64,7 @@ class AshbyAdapter:
 
     @staticmethod
     def _to_posting(job: dict) -> RawPosting:
-        """Converts one Greenhouse job into the shape every adapter returns."""
+        """Converts one Ashby job into the shape every adapter returns."""
         hints: list[str] = []
         for secondary in job.get("secondaryLocations") or []:
             if isinstance(secondary, dict) and secondary.get("location"):

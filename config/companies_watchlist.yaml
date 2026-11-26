@@ -59,8 +59,8 @@
 #   Tonic Easy Medical, Outsystems, Booking.com, Loka, Zendesk, Revolut, Norrin,
 #   Codacy (Personio), Defined.ai, Priberam, Visor.ai, Automaise, YData, Lakera,
 #   LatticeFlow, Unique, Supertext, Squirro, Starmind, Visium, AlpineAI, Kaiko,
-#   Nexthink, Modulos, Unit8, Spitch, Trillium Labs, Midjourney, Defined.ai,
-#   Tandem Health, Onos Health, Exa
+#   Nexthink, Modulos, Unit8, Spitch, Trillium Labs, Midjourney, Tandem Health,
+#   Onos Health, Exa
 # Reachable only via the promotion loop (or by checking manually).
 #
 # Workday tenants (NVIDIA, IBM, Intel, Adobe, Salesforce, Qualcomm) become
