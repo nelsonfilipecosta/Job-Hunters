@@ -112,13 +112,15 @@ The dashboard at `http://localhost:8000` shows the open roles above threshold, t
 
 ### 6. Discover and Promote
 
-The watchlist only finds jobs at companies you already declared in `companies_watchlist.yaml`. Once a week the discover job reads sources where companies announce that they are hiring, such as the **Hacker News** "Who is hiring?" thread and the **RemoteOK**, **Arbeitnow** and **Remotive** aggregators, and turns them into a queue of companies to consider:
+The watchlist only finds jobs at companies you already declared in `companies_watchlist.yaml`. Once a week the discover job reads sources where companies announce that they are hiring, such as the **Hacker News** "Who is hiring?" thread, the **RemoteOK**, **Arbeitnow** and **Remotive** aggregators and the **80,000 Hours** and **Probably Good** job boards, and turns them into a queue of companies to consider:
 
 1. Every posting is prefiltered with the title terms and strong keywords from the profile, but without the location rules.
 2. Each kept posting is stored as a sighting so it is never processed twice.
-3. The sighting is attached to a candidate company. A company already on the watchlist is skipped, an existing candidate is merged by name or by board, and a new one is probed against the three ATS patterns to find its board.
+3. The sighting is attached to a candidate company. A company already on the watchlist is skipped, an existing candidate is merged by name or by board, and a new one is probed against the three ATS patterns to find its board. When the posting links to a board directly, that board is tried first.
 
 Sightings never become jobs and never reach the digest. The `job-hunters promote --review` command lists the queue and `--approve` appends the company to `companies_watchlist.yaml`, while `--reject` silences it. Nothing is ever added to the watchlist without a person asking for it. Once a company is approved and added to the watchlist, its job postings arrive with the next ingest.
+
+**80,000 Hours** and **Probably Good** have no API. Each shares its listings as a public Airtable view instead. The Airtable API cannot read a view, so each view is synced into a base in your own Airtable account and read from there with a personal access token. Both tables hold more than the 1,000 rows a free Airtable base allows, so this needs a paid plan. The token goes in `.env` as `AIRTABLE_TOKEN` and needs only the `data.records:read` scope and access to those bases. The base and table ids of each copy go under `discover.tables` in `system_config.yaml`, taken from the URL of each table (`https://airtable.com/<base>/<table>/...`). To run without Airtable, set `eighty_k` and `probably_good` to `false` under `discover.sources`. Left on without a token, both fail every week with a message naming `AIRTABLE_TOKEN`, while the other sources run as usual.
 
 ### 7. Schedule and Backups
 
@@ -160,7 +162,8 @@ Job-Hunters/
 │   │   ├── hn.py                  aggregator (discover)
 │   │   ├── remoteok.py            aggregator (discover)
 │   │   ├── arbeitnow.py           aggregator (discover)
-│   │   └── remotive.py            aggregator (discover)
+│   │   ├── remotive.py            aggregator (discover)
+│   │   └── airtable.py            80,000 Hours and Probably Good, read from Airtable (discover)
 │   ├── ingest.py                  fetch, upsert, close, per-company transactions
 │   ├── normalize.py               HTML to text, location parsing, title normalization
 │   ├── regions.py                 the country and region vocabulary
@@ -196,7 +199,7 @@ The three YAML files under `config/` describe the job search and are validated a
 | File | What it holds |
 |---|---|
 | `search_profile.yaml` | Titles to include and exclude, strong and supporting keywords, seniority, where you are based, which locations and work modes count as priority or acceptable, where you can work without sponsorship, the score threshold, and the rubric, score bands, guidance and worked examples pasted into the judge's prompt. |
-| `system_config.yaml` | Timezone, the base URL that links are built from, link lifetime, the four schedules and their misfire grace, which model each stage uses, the discover sources and caps, the SMTP server, repeat-suppression settings, backup retention. |
+| `system_config.yaml` | Timezone, the base URL that links are built from, link lifetime, the four schedules and their misfire grace, which model each stage uses, the discover sources, their caps and the Airtable tables two of them read, the SMTP server, repeat-suppression settings, backup retention. |
 | `companies_watchlist.yaml` | One line per company with slug, display name, ATS, token and a tier label. |
 
 Nothing in `config/` is secret and all three files are tracked in git. Secrets and anything that identifies you go in `.env` and your CV goes in `profile/` as markdown. Neither are tracked by git - see [What stays private](#what-stays-private).
@@ -211,6 +214,7 @@ Note that bumping `scoring.prompt_version` in `search_profile.yaml` invalidates 
 - Docker Desktop for the scheduled pipeline. Every command also runs directly on the host without it.
 - An Anthropic API key for the judge and the extractor.
 - An SMTP account to send the digest from. For Gmail this means an App Password and not the account password.
+- An Airtable account on a paid plan, only for the **80,000 Hours** and **Probably Good** discover sources. Both can be switched off - see [Discover and Promote](#6-discover-and-promote).
 
 ### First-time Setup
 
@@ -224,8 +228,8 @@ The script installs dependencies with `uv sync`, creates `profile/`, points git 
 
 Three steps remain manual:
 
-1. Edit the `config/search_profile.yaml`, `config/system_config.yaml` and `config/companies_watchlist.yaml` configuration files based on your job search.
-2. Crete the `.env` by running the command `cp .env.example .env` and fill it in with the API key, a random `ACTION_TOKEN_SECRET` (the file says how to generate one), the email address the digest goes to and the SMTP credentials it is sent with.
+1. Edit the `config/search_profile.yaml`, `config/system_config.yaml` and `config/companies_watchlist.yaml` configuration files based on your job search. The committed `system_config.yaml` points the two Airtable sources at tables synced into the account of the author, so switch them off or point `discover.tables` at your own copies.
+2. Crete the `.env` by running the command `cp .env.example .env` and fill it in with the API key, a random `ACTION_TOKEN_SECRET` (the file says how to generate one), the email address the digest goes to, the SMTP credentials it is sent with and, if the Airtable sources stay on, an `AIRTABLE_TOKEN`.
 3. Add your CV to `profile/cv.md` as a markdown file. Every markdown file in `profile/` is joined into the judge's prompt, so keep only what the judge should read.
 
 If unsure of how to fill a company's parameters in `config/companies_watchlist.yaml`, you can use `job-hunters probe <company>` to find the company's board and add it.
@@ -258,7 +262,7 @@ docker compose logs -f scheduler    # follow what the scheduled jobs are doing
 docker compose down                 # stop web and scheduler (the database volume survives)
 ```
 
-Two services share one image and one database volume. `web` serves the dashboard and the action links on `http://localhost:8000`, bound to the loopback interface only. `scheduler` runs the four timed jobs. `src/`, `config/` and `profile/` are bind-mounted, so editing code restarts the services and editing configuration takes effect on the next run, with no rebuild. Rebuild (`docker compose build`) only when dependencies change. `.env` is injected at run time and never baked into the image.
+Two services share one image and one database volume. `web` serves the dashboard and the action links on `http://localhost:8000`, bound to the loopback interface only. `scheduler` runs the four timed jobs. `src/`, `config/` and `profile/` are bind-mounted, so editing code restarts the services and editing configuration takes effect on the next run, with no rebuild. Rebuild (`docker compose build`) only when dependencies change. `.env` is injected at run time and never baked into the image. The containers read it only when they are created, so after editing `.env` run `docker compose up -d --force-recreate`. A plain `docker compose restart` keeps the old values.
 
 ### Command Reference
 
@@ -302,7 +306,7 @@ This repository is public and the files and folders below are never committed.
 
 | Path | What it holds |
 |---|---|
-| `.env` | The API key, the signing secret, the SMTP password and your email addresses |
+| `.env` | The API key, the signing secret, the SMTP password, the Airtable token and your email addresses |
 | `profile/` | Your CV and any other record about you |
 | `data/` | The host database with every posting, score and application |
 | `backups/` | Timestamped copies of the Docker database |
@@ -320,7 +324,7 @@ The system calls an LLM through the API in two places and each sends a different
 - **Score.** Once per group of identical postings that passed the prefilter, the judge sends the posting itself with company, title, location and description. Ahead of it, as a prefix shared by every call in the run, your CV (every markdown file in `profile/`) and the rubric, score bands, worked examples, location and work-authorization facts from `search_profile.yaml`.
 - **Discover.** Once per sighting that does not name its company, which in practice is a Hacker News comment, the extractor sends the text of that comment cut at a fixed length. Nothing from `profile/` or `search_profile.yaml` goes with it.
 
-Requests to job boards carry a `User-Agent` naming this project. The digest goes to the address in `.env` through the SMTP server in `system_config.yaml`. Nothing else is sent anywhere and nothing is ever sent to a company.
+Requests to job boards carry a `User-Agent` naming this project. Requests to Airtable also carry your token and ask only for the two tables named in `system_config.yaml`. The digest goes to the address in `.env` through the SMTP server in `system_config.yaml`. Nothing else is sent anywhere and nothing is ever sent to a company.
 
 ### The action links
 
