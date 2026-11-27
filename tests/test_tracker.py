@@ -392,7 +392,6 @@ def test_an_untouched_database_gives_an_empty_dashboard(
     state = build_dashboard(session, _config(), now=NOW)
     assert state.is_empty
     assert state.applied_total == 0
-    assert state.response_rate == 0.0
 
 
 def test_the_pipeline_counts_where_each_application_stands(
@@ -510,22 +509,6 @@ def test_the_funnel_also_counts_how_applications_ended(
     assert reached[EventKind.ONSITE] == 1, "the rejected one still reached the onsite"
 
 
-def test_a_rejection_counts_as_an_answer_and_being_ghosted_does_not(
-    session: Session, company: Company
-) -> None:
-    """The rate is about whether anybody replied and not about whether they said yes."""
-    rejected = _job(session, company, "1", "Research Scientist, One")
-    ghosted = _job(session, company, "2", "Research Scientist, Two")
-    for job in (rejected, ghosted):
-        perform(session, Action.APPLIED, job.id, now=NOW)
-    session.commit()
-    _advance(session, rejected, EventKind.REJECTED)
-    _advance(session, ghosted, EventKind.GHOSTED)
-
-    state = build_dashboard(session, _config(), now=NOW)
-    assert state.response_rate == 0.5
-
-
 def test_an_application_that_reached_an_outcome_is_folded_but_still_counted(
     session: Session, company: Company
 ) -> None:
@@ -547,12 +530,6 @@ def test_an_application_that_reached_an_outcome_is_folded_but_still_counted(
     assert {a.status for a in state.ended} == set(endings)
     assert state.applied_total == 5 and state.pipeline[ApplicationStatus.REJECTED] == 1
     assert reached[EventKind.OFFER] == 1, "the funnel still sees the offer"
-    assert {row.label: (row.applied, row.responded) for row in state.by_source} == {
-        "greenhouse": (5, 2)
-    }
-    assert {row.label: (row.applied, row.responded) for row in state.by_tier} == {
-        company.tier: (5, 2)
-    }
 
 
 @pytest.mark.parametrize(
@@ -578,42 +555,6 @@ def test_a_card_says_in_one_word_how_an_application_is_going(
     session.commit()
 
     assert build_dashboard(session, _config(), now=NOW).applications[0].standing == standing
-
-
-def test_the_response_rate_is_broken_down_by_board(
-    session: Session, company: Company
-) -> None:
-    """Which board a role came from is worth knowing before spending more time on it."""
-    lever = _job(session, company, "1", "Research Scientist, One", source="lever")
-    ashby = _job(session, company, "2", "Research Scientist, Two", source="ashby")
-    for job in (lever, ashby):
-        perform(session, Action.APPLIED, job.id, now=NOW)
-    session.commit()
-    _advance(session, lever, EventKind.RECRUITER_SCREEN)
-
-    rates = {row.label: row for row in build_dashboard(session, _config(), now=NOW).by_source}
-    assert rates["lever"].rate == 1.0
-    assert rates["ashby"].rate == 0.0
-
-
-def test_the_response_rate_is_broken_down_by_tier(
-    session: Session, company: Company
-) -> None:
-    """Whether labs answer more often than companies with an AI team on the side."""
-    bigtech = Company(slug="megacorp", name="Megacorp", ats_type="lever",
-                      ats_config={"token": "megacorp"}, tier="bigtech")
-    session.add(bigtech)
-    session.commit()
-    lab = _job(session, company, "1", "Research Scientist, One")
-    corp = _job(session, bigtech, "2", "Research Scientist, Two", source="lever")
-    for job in (lab, corp):
-        perform(session, Action.APPLIED, job.id, now=NOW)
-    session.commit()
-    _advance(session, lab, EventKind.RECRUITER_SCREEN)
-
-    rates = {row.label: row for row in build_dashboard(session, _config(), now=NOW).by_tier}
-    assert rates["lab"].applied == 1 and rates["lab"].responded == 1
-    assert rates["bigtech"].applied == 1 and rates["bigtech"].responded == 0
 
 
 def test_a_job_the_digest_has_stopped_showing_is_still_here(

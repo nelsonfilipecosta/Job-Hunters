@@ -36,8 +36,8 @@ def watchlist(tmp_path: Path) -> Path:
     """A watchlist of its own that a test may append to."""
     target = tmp_path / "companies_watchlist.yaml"
     target.write_text(
-        "- { slug: anthropic, name: Anthropic, ats: greenhouse, token: anthropic, tier: lab }\n"
-        "- { slug: cohere, name: Cohere, ats: ashby, token: cohere, tier: lab }\n",
+        "- { slug: anthropic, name: Anthropic, ats: greenhouse, token: anthropic }\n"
+        "- { slug: cohere, name: Cohere, ats: ashby, token: cohere }\n",
         encoding="utf-8",
     )
     return target
@@ -80,7 +80,7 @@ def test_the_queue_resolves_a_company_the_file_now_lists(session: Session, watch
     """A line added by hand takes the candidate out of the queue as approved."""
     _candidate(session, "Prior Labs", token="prior-labs")
     with watchlist.open("a") as handle:
-        handle.write("- { slug: prior-labs, name: Prior Labs, ats: ashby, token: prior-labs, tier: discovered }\n")
+        handle.write("- { slug: prior-labs, name: Prior Labs, ats: ashby, token: prior-labs }\n")
     assert review_queue(session, load_watchlist(watchlist), NOW) == []
     row = session.scalar(select(CandidateCompany))
     assert row.status == CandidateStatus.APPROVED and row.slug == "prior-labs"
@@ -107,7 +107,6 @@ def test_approving_appends_one_valid_line_and_marks_the_candidate(session: Sessi
     assert done.line in after and done.slug == "prior-labs"
     entries = load_watchlist(watchlist)
     assert entries[-1].slug == "prior-labs" and entries[-1].ats_config == {"token": "prior-labs"}
-    assert entries[-1].tier == "discovered"
     assert row.status == CandidateStatus.APPROVED and row.slug == "prior-labs"
     assert row.decided_at == NOW
 
@@ -121,12 +120,12 @@ def test_a_second_approval_shares_the_header(session: Session, watchlist: Path) 
     assert [e.slug for e in load_watchlist(watchlist)[-2:]] == ["prior-labs", "mechanize"]
 
 
-def test_the_slug_and_name_can_be_chosen_and_the_tier_too(session: Session, watchlist: Path) -> None:
+def test_the_slug_and_name_can_be_chosen(session: Session, watchlist: Path) -> None:
     """What the model read is a default and not a verdict."""
     row = _candidate(session, "Artificial Intelligence Underwriting Company", token="aiuc")
-    done = approve(session, str(row.id), slug="aiuc", name="AIUC", tier="lab", watchlist_path=watchlist)
+    done = approve(session, str(row.id), slug="aiuc", name="AIUC", watchlist_path=watchlist)
     entry = load_watchlist(watchlist)[-1]
-    assert (entry.slug, entry.name, entry.tier.value) == ("aiuc", "AIUC", "lab")
+    assert (entry.slug, entry.name) == ("aiuc", "AIUC")
     assert done.slug == "aiuc"
 
 
@@ -154,13 +153,9 @@ def test_a_name_with_no_letters_needs_a_slug_passed(session: Session) -> None:
 
 def test_watchlist_line_is_bare_when_it_can_be() -> None:
     """The file is hand-written in bare flow style and promoted lines should read the same."""
-    line = watchlist_line("prior-labs", "Prior Labs", "ashby", "prior-labs", "discovered")
-    assert line == "- { slug: prior-labs, name: Prior Labs, ats: ashby, token: prior-labs, tier: discovered }"
-    assert 'name: "Acme: Inc"' in watchlist_line("acme", "Acme: Inc", "ashby", "acme", "discovered")
-    # Without a tier the line ends at the token and loads with the default one.
-    assert watchlist_line("prior-labs", "Prior Labs", "ashby", "prior-labs", None) == (
-        "- { slug: prior-labs, name: Prior Labs, ats: ashby, token: prior-labs }"
-    )
+    line = watchlist_line("prior-labs", "Prior Labs", "ashby", "prior-labs")
+    assert line == "- { slug: prior-labs, name: Prior Labs, ats: ashby, token: prior-labs }"
+    assert 'name: "Acme: Inc"' in watchlist_line("acme", "Acme: Inc", "ashby", "acme")
 
 
 @pytest.mark.parametrize("name", ["42", "Yes", "null", "1Password", 'Say "hi"', "Züri Lab"])
@@ -168,7 +163,7 @@ def test_a_name_yaml_would_misread_is_quoted_and_survives_the_round_trip(name: s
     """Numbers, booleans and non-ASCII names come back as the same string."""
     import yaml
 
-    line = watchlist_line("x", name, "ashby", "x", "discovered")
+    line = watchlist_line("x", name, "ashby", "x")
     assert yaml.safe_load(line)[0]["name"] == name
 
 

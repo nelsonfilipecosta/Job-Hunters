@@ -58,9 +58,8 @@ from .promote import (
     review_queue,
     unreject,
 )
-from .tables import CandidateCompany, CandidateStatus, Tier, utcnow
+from .tables import CandidateCompany, CandidateStatus, utcnow
 from .templating import from_local_date, render, to_local
-from .tiering import suggest_tier
 from .tracker import (
     ApplicationStatus,
     EventKind,
@@ -284,12 +283,7 @@ def confirm_candidate(token: str) -> Response:
             return _candidate_gone(resolved.candidate_id)
         entry, refusal = queued(candidate), _refusal(resolved.action, candidate)
 
-    # Only for an approval that can still happen: a decided company needs no tier
-    # and the reviewer should not wait on a model call to be told so.
-    suggestion = None
-    if resolved.action is CandidateAction.APPROVE and refusal is None:
-        suggestion = suggest_tier(entry, config)
-    return _candidate_page(entry, token, resolved.action, suggestion=suggestion, refusal=refusal)
+    return _candidate_page(entry, token, resolved.action, refusal=refusal)
 
 
 @app.post("/c/{token}", response_class=HTMLResponse)
@@ -300,7 +294,7 @@ async def decide_candidate(request: Request, token: str) -> Response:
     if not isinstance(resolved, SignedCandidateAction):
         return resolved
     # Read as a plain urlencoded body rather than through `Form(...)`, which would
-    # pull in `python-multipart` for three text fields this page already controls.
+    # pull in `python-multipart` for two text fields this page already controls.
     form = dict(parse_qsl((await request.body()).decode("utf-8")))
 
     with session_scope() as session:
@@ -358,14 +352,11 @@ def _decide(
                    "a decision again.",
             changed=True,
         )
-    tier = form.get("tier", "")
     done = approve(
         session,
         str(candidate.id),
         slug=(form.get("slug") or "").strip() or None,
         name=(form.get("name") or "").strip() or None,
-        # A hand-made POST could name a tier that is not one. The dropdown cannot.
-        tier=tier if tier in set(Tier) else Tier.DISCOVERED,
     )
     return CandidateOutcome(
         headline=f"{done.candidate.name} added to the watchlist.",
@@ -417,14 +408,12 @@ def _candidate_page(
     token: str,
     action: CandidateAction,
     *,
-    suggestion: tuple[Tier, str] | None = None,
     refusal: str | None = None,
     chosen: dict[str, str] | None = None,
     confirmable: bool | None = None,
 ) -> HTMLResponse:
     """The confirm page for a company with the form filled in and any refusal above it."""
     chosen = chosen or {}
-    tier, because = suggestion or (Tier.DISCOVERED, "")
     return HTMLResponse(
         render(
             "candidate_confirm.html",
@@ -434,12 +423,8 @@ def _candidate_page(
             label=CANDIDATE_LABELS[action],
             refusal=refusal,
             confirmable=refusal is None if confirmable is None else confirmable,
-            tiers=[t.value for t in Tier],
             slug=chosen.get("slug") or entry.slug,
             name=chosen.get("name") or entry.name,
-            tier=chosen.get("tier") or tier.value,
-            because=because,
-            suggested=suggestion is not None,
         )
     )
 

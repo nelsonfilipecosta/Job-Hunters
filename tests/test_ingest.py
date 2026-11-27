@@ -66,7 +66,7 @@ def test_ingesting_twice_changes_nothing(session: Session, company: Company) -> 
 
 def test_run_ingest_end_to_end_is_idempotent(session: Session) -> None:
     """Through the top-level entry point with the watchlist sync included."""
-    watchlist = [CompanyEntry(slug="acme", name="Acme", ats="greenhouse", token="acme", tier="lab")]
+    watchlist = [CompanyEntry(slug="acme", name="Acme", ats="greenhouse", token="acme")]
     adapters = {"greenhouse": FakeAdapter.returning(
         "greenhouse", make_posting("1", "Research Scientist"), make_posting("2", "Research Engineer")
     )}
@@ -278,14 +278,14 @@ def test_the_raw_payload_is_kept(session: Session, company: Company) -> None:
 def test_sync_companies_upserts_and_deactivates(session: Session) -> None:
     """A watchlist entry upserts by slug and a removed one is deactivated."""
     first = [
-        CompanyEntry(slug="a", name="A", ats="greenhouse", token="a", tier="lab"),
-        CompanyEntry(slug="b", name="B", ats="ashby", token="b", tier="infra"),
+        CompanyEntry(slug="a", name="A", ats="greenhouse", token="a"),
+        CompanyEntry(slug="b", name="B", ats="ashby", token="b"),
     ]
     sync_companies(session, first)
     session.commit()
     assert {c.slug: c.active for c in session.scalars(select(Company))} == {"a": True, "b": True}
 
-    second = [CompanyEntry(slug="a", name="A Renamed", ats="lever", token="a2", tier="lab")]
+    second = [CompanyEntry(slug="a", name="A Renamed", ats="lever", token="a2")]
     sync_companies(session, second)
     session.commit()
     session.expire_all()
@@ -414,7 +414,7 @@ def test_run_ingest_only_fetches_the_requested_slugs(session: Session) -> None:
 def test_an_unsupported_ats_is_reported_not_raised(session: Session) -> None:
     """An ATS type with no adapter is a recorded failure, not a crash."""
     watchlist = [CompanyEntry(slug="nv", name="NVIDIA", ats="workday",
-                              ats_config={"tenant": "nv", "wd": "wd5", "site": "X"}, tier="bigtech")]
+                              ats_config={"tenant": "nv", "wd": "wd5", "site": "X"})]
     report = run_ingest(adapters={}, watchlist=watchlist)
     assert len(report.failures) == 1 and "no adapter" in report.failures[0].error.lower()
     assert session.scalar(select(FetchRun)).status == FetchStatus.FAILED

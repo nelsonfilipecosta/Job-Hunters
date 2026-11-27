@@ -138,8 +138,7 @@
     <summary>Ended ({{ dashboard.ended | length }})</summary>
     <p class="blurb">
       Applications that reached an outcome: an offer, a rejection, a withdrawal or no
-      answer at all. Nothing was deleted and they still count in the funnel and the
-      response rates below.
+      answer at all. Nothing was deleted and they still count in the funnel below.
     </p>
     {% for application in dashboard.ended %}
       {{ application_card(application) }}
@@ -216,43 +215,6 @@
   </table>
 {% else %}
   <p class="empty">Nothing to count until the first application is recorded.</p>
-{% endif %}
-
-<h2>Response Rate</h2>
-<p class="blurb">
-  A reply of any kind, including a rejection. Being ghosted is the absence of one.
-</p>
-{% if dashboard.by_source %}
-  <table>
-    <colgroup>
-      <col><col style="width:14%;"><col style="width:14%;"><col style="width:14%;">
-    </colgroup>
-    <tr><th>By board</th><th class="num">Applied</th><th class="num">Answered</th><th class="num">Rate</th></tr>
-    {% for row in dashboard.by_source %}
-      <tr>
-        <td>{{ row.label }}</td>
-        <td class="num">{{ row.applied }}</td>
-        <td class="num">{{ row.responded }}</td>
-        <td class="num">{{ (row.rate * 100) | round | int }}%</td>
-      </tr>
-    {% endfor %}
-  </table>
-  <table style="margin-top:16px;">
-    <colgroup>
-      <col><col style="width:14%;"><col style="width:14%;"><col style="width:14%;">
-    </colgroup>
-    <tr><th>By tier</th><th class="num">Applied</th><th class="num">Answered</th><th class="num">Rate</th></tr>
-    {% for row in dashboard.by_tier %}
-      <tr>
-        <td>{{ row.label }}</td>
-        <td class="num">{{ row.applied }}</td>
-        <td class="num">{{ row.responded }}</td>
-        <td class="num">{{ (row.rate * 100) | round | int }}%</td>
-      </tr>
-    {% endfor %}
-  </table>
-{% else %}
-  <p class="empty">Nothing to compare until the first application is recorded.</p>
 {% endif %}
 
 <h2 id="discovered">Discovered Companies{% if discovered %} ({{ discovered | length }}){% endif %}</h2>

@@ -1,59 +1,10 @@
 # Which companies to watch.
 #
-# Tiers are labels for your own filtering: lab | bigtech | infra | discovered.
+# Nothing here is secret. Secrets live in `.env`.
 
-# --- AI labs and model companies ------------------------------------------
-
-- { slug: anthropic,       name: Anthropic,       ats: greenhouse, token: anthropic,      tier: lab }
-- { slug: openai,          name: OpenAI,          ats: ashby,      token: openai,         tier: lab }
-- { slug: xai,             name: xAI,             ats: greenhouse, token: xai,            tier: lab }
-- { slug: cohere,          name: Cohere,          ats: ashby,      token: cohere,         tier: lab }
-- { slug: perplexity,      name: Perplexity,      ats: ashby,      token: perplexity,     tier: lab }
-- { slug: scaleai,         name: Scale AI,        ats: greenhouse, token: scaleai,        tier: lab }
-- { slug: togetherai,      name: Together AI,     ats: greenhouse, token: togetherai,     tier: lab }
-- { slug: fireworks,       name: Fireworks AI,    ats: ashby,      token: fireworks,      tier: lab }
-- { slug: reka,            name: Reka,            ats: ashby,      token: reka,           tier: lab }
-- { slug: sierra,          name: Sierra,          ats: ashby,      token: sierra,         tier: lab }
-- { slug: elevenlabs,      name: ElevenLabs,      ats: ashby,      token: elevenlabs,     tier: lab }
-- { slug: harvey,          name: Harvey,          ats: ashby,      token: harvey,         tier: lab }
-- { slug: suno,            name: Suno,            ats: ashby,      token: suno,           tier: lab }
-- { slug: cartesia,        name: Cartesia,        ats: ashby,      token: cartesia,       tier: lab }
-- { slug: lumaai,          name: Luma AI,         ats: ashby,      token: lumaai,         tier: lab }
-- { slug: liquid-ai,       name: Liquid AI,       ats: ashby,      token: liquid-ai,      tier: lab }
-- { slug: runway,          name: Runway,          ats: ashby,      token: runway,         tier: lab }
-- { slug: reflection-ai,   name: Reflection AI,   ats: ashby,      token: reflectionai,   tier: lab }
-- { slug: thinking-machines, name: Thinking Machines, ats: ashby,      token: thinkingmachines, tier: lab }
-- { slug: deepl,           name: DeepL,           ats: ashby,      token: deepl,          tier: lab }
-- { slug: deepjudge,       name: DeepJudge,       ats: ashby,      token: deepjudge,      tier: lab }
-- { slug: cradle,          name: Cradle,          ats: ashby,      token: cradlebio,      tier: lab }
-- { slug: isomorphic-labs, name: Isomorphic Labs, ats: greenhouse, token: isomorphiclabs, tier: lab }
-- { slug: sword-health,    name: Sword Health,    ats: greenhouse, token: swordhealth,    tier: lab }
-
-
-# --- Evaluation, tooling and infrastructure -------------------------------
-
-- { slug: crusoe,          name: Crusoe,          ats: ashby,      token: crusoe,         tier: infra }
-- { slug: langchain,       name: LangChain,       ats: ashby,      token: langchain,      tier: infra }
-- { slug: lambda,          name: Lambda Labs,     ats: ashby,      token: lambda,         tier: infra }
-- { slug: baseten,         name: Baseten,         ats: ashby,      token: baseten,        tier: infra }
-- { slug: modal,           name: Modal,           ats: ashby,      token: modal,          tier: infra }
-- { slug: goodfire,        name: Goodfire,        ats: greenhouse, token: goodfire,       tier: infra }
-- { slug: arizeai,         name: Arize AI,        ats: greenhouse, token: arizeai,        tier: infra }
-- { slug: braintrust,      name: Braintrust,      ats: ashby,      token: braintrust,     tier: infra }
-- { slug: galileo,         name: Galileo,         ats: greenhouse, token: galileo,        tier: infra }
-- { slug: imbue,           name: Imbue,           ats: greenhouse, token: imbue,          tier: infra }
-
-# --- Other -----------------------------------------------------------------
-
-- { slug: palantir,        name: Palantir,        ats: lever,      token: palantir,       tier: bigtech }
-- { slug: talkdesk,        name: Talkdesk,        ats: greenhouse, token: talkdesk2,      tier: bigtech }
-- { slug: cloudflare,      name: Cloudflare,      ats: greenhouse, token: cloudflare,     tier: bigtech }
-- { slug: farfetch,        name: Farfetch,        ats: lever,      token: farfetch,       tier: bigtech }
-- { slug: feedzai,         name: Feedzai,         ats: greenhouse, token: feedzai,        tier: bigtech }
-
-# --- Not reachable this way ------------------------------------------------
+# --- Not yet reached ------------------------------------------------------
 #
-# Probed under multiple slug variants, no Greenhouse/Lever/Ashby board found:
+# Probed, but no Greenhouse/Lever/Ashby board found:
 #   Mistral, Hugging Face, AI21, Contextual AI, Glean, Anysphere (Cursor),
 #   Weights & Biases, Replicate, Patronus, Humanloop, Adept, Magic, Sensei,
 #   Tonic Easy Medical, Outsystems, Booking.com, Loka, Zendesk, Revolut, Norrin,
@@ -61,7 +12,6 @@
 #   LatticeFlow, Unique, Supertext, Squirro, Starmind, Visium, AlpineAI, Kaiko,
 #   Nexthink, Modulos, Unit8, Spitch, Trillium Labs, Midjourney, Tandem Health,
 #   Onos Health, Exa
-# Reachable only via the promotion loop (or by checking manually).
 #
 # Workday tenants (NVIDIA, IBM, Intel, Adobe, Salesforce, Qualcomm) become
 # available if Phase 1b is built:
@@ -69,82 +19,120 @@
 #   - slug: nvidia
 #     name: NVIDIA
 #     ats: workday
-#     tier: bigtech
 #     ats_config: { tenant: nvidia, wd: wd5, site: NVIDIAExternalCareerSite }
 #
 # Google, Microsoft, Amazon, Apple and Meta run proprietary systems
 # (careers.google.com, amazon.jobs, jobs.apple.com, metacareers.com) and each
 # would need a bespoke adapter.
 
-# --- Discovered by the promotion loop ------------------------------------
+# --- Reached companies ----------------------------------------------------
 
-- { slug: prior-labs, name: Prior Labs, ats: ashby, token: prior-labs, tier: lab }
-- { slug: deliveroo, name: Deliveroo, ats: greenhouse, token: deliveroo, tier: bigtech }
-- { slug: sonarsource, name: Sonar, ats: lever, token: sonarsource, tier: infra }
-- { slug: flow-traders, name: Flow Traders, ats: greenhouse, token: flowtraders, tier: discovered }
-- { slug: latchbio, name: LatchBio, ats: ashby, token: latchbio, tier: infra }
-- { slug: artificial-analysis, name: Artificial Analysis, ats: ashby, token: artificialanalysis, tier: infra }
-- { slug: arago, name: Arago, ats: ashby, token: arago, tier: discovered }
-- { slug: aisi, name: Aisi, ats: greenhouse, token: aisi, tier: discovered }
-- { slug: artificial-intelligence-underwriting-company, name: Artificial Intelligence Underwriting Company, ats: ashby, token: aiuc, tier: discovered }
-- { slug: mechanize, name: Mechanize, ats: ashby, token: mechanize, tier: discovered }
-- { slug: posthog, name: PostHog, ats: ashby, token: posthog, tier: infra }
-- { slug: starbridge, name: Starbridge, ats: ashby, token: starbridge, tier: discovered }
-- { slug: anterior, name: Anterior, ats: ashby, token: anterior, tier: discovered }
-- { slug: shared-context-lab, name: Shared Context Lab, ats: ashby, token: sharedcontextlab, tier: lab }
-- { slug: pathos-ai, name: Pathos AI, ats: ashby, token: pathos, tier: discovered }
-- { slug: janestreet, name: Janestreet, ats: greenhouse, token: janestreet, tier: bigtech }
-- { slug: benchling, name: Benchling, ats: ashby, token: benchling, tier: infra }
-- { slug: super, name: Super, ats: greenhouse, token: super, tier: discovered }
-- { slug: inato, name: Inato, ats: ashby, token: inato, tier: discovered }
-- { slug: clickhouse, name: ClickHouse, ats: ashby, token: clickhouse, tier: infra }
-- { slug: laelaps, name: Laelaps, ats: ashby, token: laelaps, tier: lab }
-- { slug: dayhoff-labs, name: Dayhoff Labs, ats: ashby, token: dayhoff-labs, tier: lab }
-- { slug: kimchi, name: Kimchi, ats: greenhouse, token: kimchi, tier: discovered }
-- { slug: lemrock, name: Lemrock, ats: ashby, token: lemrock, tier: discovered }
-- { slug: spaitial, name: Spaitial, ats: ashby, token: spaitial, tier: lab }
-- { slug: duck-duck-go, name: Duck Duck Go, ats: ashby, token: duck-duck-go, tier: bigtech }
-- { slug: nebius, name: Nebius, ats: greenhouse, token: nebius, tier: infra }
-- { slug: oscilar-com, name: Oscilar.com, ats: ashby, token: oscilar, tier: discovered }
-- { slug: mastra, name: Mastra, ats: ashby, token: mastra, tier: infra }
-- { slug: lawzero, name: LawZero, ats: greenhouse, token: lawzero, tier: lab }
-- { slug: replit, name: Replit, ats: ashby, token: replit, tier: infra }
-- { slug: lovable, name: Lovable, ats: ashby, token: lovable, tier: discovered }
-- { slug: otter-ai, name: Otter.ai, ats: greenhouse, token: otterai, tier: discovered }
-- { slug: notion, name: Notion, ats: ashby, token: notion, tier: bigtech }
-- { slug: n8n, name: n8n, ats: ashby, token: n8n, tier: infra }
-- { slug: quillbot, name: QuillBot, ats: greenhouse, token: quillbot, tier: discovered }
-- { slug: higgsfield, name: Higgsfield, ats: ashby, token: higgsfieldai, tier: discovered }
-- { slug: fastino-labs, name: Fastino Labs, ats: ashby, token: fastino-ai, tier: lab }
-- { slug: doctrine, name: Doctrine, ats: lever, token: doctrine, tier: discovered }
-- { slug: oura, name: Oura, ats: greenhouse, token: oura, tier: discovered }
-- { slug: roku, name: Roku, ats: greenhouse, token: roku, tier: bigtech }
-- { slug: tebi, name: Tebi, ats: ashby, token: tebi, tier: discovered }
-- { slug: photoroom, name: Photoroom, ats: ashby, token: photoroom, tier: discovered }
-- { slug: pragmatike, name: Pragmatike, ats: ashby, token: pragmatike, tier: discovered }
-- { slug: adjoe, name: adjoe, ats: ashby, token: adjoe, tier: discovered }
-- { slug: owkin, name: Owkin, ats: ashby, token: owkin, tier: lab }
-- { slug: reducto, name: Reducto, ats: ashby, token: reducto, tier: infra }
-- { slug: albs-labs, name: Albs Labs, ats: ashby, token: albslabs, tier: discovered }
-- { slug: juro, name: Juro, ats: ashby, token: juro, tier: discovered }
-- { slug: faculty, name: Faculty, ats: ashby, token: faculty, tier: lab }
-- { slug: apollo-research, name: Apollo Research, ats: lever, token: apolloresearch, tier: lab }
-- { slug: sash, name: SASH, ats: ashby, token: sash, tier: infra }
-- { slug: securebio, name: SecureBio, ats: ashby, token: securebio, tier: lab }
-- { slug: lila-sciences, name: Lila Sciences, ats: greenhouse, token: lilasciences, tier: lab }
-- { slug: far-ai, name: FAR AI, ats: ashby, token: far.ai, tier: lab }
-- { slug: biohub, name: Biohub, ats: greenhouse, token: biohub, tier: lab }
-- { slug: elicit, name: Elicit, ats: ashby, token: elicit, tier: lab }
-- { slug: irregular, name: Irregular, ats: ashby, token: irregular, tier: discovered }
-- { slug: ai-digest, name: AI Digest, ats: ashby, token: aidigest, tier: discovered }
-- { slug: resolution, name: Resolution, ats: ashby, token: resolution, tier: lab }
-- { slug: reddit, name: Reddit, ats: greenhouse, token: reddit, tier: bigtech }
-- { slug: astera, name: Astera, ats: ashby, token: astera, tier: discovered }
-- { slug: convergent-research, name: Convergent Research, ats: lever, token: convergentresearch, tier: discovered }
-- { slug: wemolo, name: Wemolo, ats: ashby, token: wemolo, tier: discovered }
-- { slug: 10a-labs, name: "10a Labs", ats: greenhouse, token: 10alabs, tier: discovered }
-- { slug: white-circle, name: White Circle, ats: ashby, token: whitecircle, tier: discovered }
-- { slug: future-of-life, name: Future of Life, ats: lever, token: futureof-life, tier: lab }
-- { slug: meridian-labs, name: Meridian Labs, ats: greenhouse, token: meridian, tier: lab }
-- { slug: center-for-ai-safety, name: Center for AI Safety, ats: greenhouse, token: centerforartificialintelligencesafetyinc, tier: lab }
-- { slug: valthos, name: Valthos, ats: ashby, token: valthos, tier: discovered }
+- { slug: anthropic,       name: Anthropic,       ats: greenhouse, token: anthropic }
+- { slug: openai,          name: OpenAI,          ats: ashby,      token: openai }
+- { slug: xai,             name: xAI,             ats: greenhouse, token: xai }
+- { slug: cohere,          name: Cohere,          ats: ashby,      token: cohere }
+- { slug: perplexity,      name: Perplexity,      ats: ashby,      token: perplexity }
+- { slug: scaleai,         name: Scale AI,        ats: greenhouse, token: scaleai }
+- { slug: togetherai,      name: Together AI,     ats: greenhouse, token: togetherai }
+- { slug: fireworks,       name: Fireworks AI,    ats: ashby,      token: fireworks }
+- { slug: reka,            name: Reka,            ats: ashby,      token: reka }
+- { slug: sierra,          name: Sierra,          ats: ashby,      token: sierra }
+- { slug: elevenlabs,      name: ElevenLabs,      ats: ashby,      token: elevenlabs }
+- { slug: harvey,          name: Harvey,          ats: ashby,      token: harvey }
+- { slug: suno,            name: Suno,            ats: ashby,      token: suno }
+- { slug: cartesia,        name: Cartesia,        ats: ashby,      token: cartesia }
+- { slug: lumaai,          name: Luma AI,         ats: ashby,      token: lumaai }
+- { slug: liquid-ai,       name: Liquid AI,       ats: ashby,      token: liquid-ai }
+- { slug: runway,          name: Runway,          ats: ashby,      token: runway }
+- { slug: reflection-ai,   name: Reflection AI,   ats: ashby,      token: reflectionai }
+- { slug: thinking-machines, name: Thinking Machines, ats: ashby,      token: thinkingmachines }
+- { slug: deepl,           name: DeepL,           ats: ashby,      token: deepl }
+- { slug: deepjudge,       name: DeepJudge,       ats: ashby,      token: deepjudge }
+- { slug: cradle,          name: Cradle,          ats: ashby,      token: cradlebio }
+- { slug: isomorphic-labs, name: Isomorphic Labs, ats: greenhouse, token: isomorphiclabs }
+- { slug: sword-health,    name: Sword Health,    ats: greenhouse, token: swordhealth }
+- { slug: crusoe,          name: Crusoe,          ats: ashby,      token: crusoe }
+- { slug: langchain,       name: LangChain,       ats: ashby,      token: langchain }
+- { slug: lambda,          name: Lambda Labs,     ats: ashby,      token: lambda }
+- { slug: baseten,         name: Baseten,         ats: ashby,      token: baseten }
+- { slug: modal,           name: Modal,           ats: ashby,      token: modal }
+- { slug: goodfire,        name: Goodfire,        ats: greenhouse, token: goodfire }
+- { slug: arizeai,         name: Arize AI,        ats: greenhouse, token: arizeai }
+- { slug: braintrust,      name: Braintrust,      ats: ashby,      token: braintrust }
+- { slug: galileo,         name: Galileo,         ats: greenhouse, token: galileo }
+- { slug: imbue,           name: Imbue,           ats: greenhouse, token: imbue }
+- { slug: palantir,        name: Palantir,        ats: lever,      token: palantir }
+- { slug: talkdesk,        name: Talkdesk,        ats: greenhouse, token: talkdesk2 }
+- { slug: cloudflare,      name: Cloudflare,      ats: greenhouse, token: cloudflare }
+- { slug: farfetch,        name: Farfetch,        ats: lever,      token: farfetch }
+- { slug: feedzai,         name: Feedzai,         ats: greenhouse, token: feedzai }
+- { slug: prior-labs, name: Prior Labs, ats: ashby, token: prior-labs }
+- { slug: deliveroo, name: Deliveroo, ats: greenhouse, token: deliveroo }
+- { slug: sonarsource, name: Sonar, ats: lever, token: sonarsource }
+- { slug: flow-traders, name: Flow Traders, ats: greenhouse, token: flowtraders }
+- { slug: latchbio, name: LatchBio, ats: ashby, token: latchbio }
+- { slug: artificial-analysis, name: Artificial Analysis, ats: ashby, token: artificialanalysis }
+- { slug: arago, name: Arago, ats: ashby, token: arago }
+- { slug: aisi, name: Aisi, ats: greenhouse, token: aisi }
+- { slug: artificial-intelligence-underwriting-company, name: Artificial Intelligence Underwriting Company, ats: ashby, token: aiuc }
+- { slug: mechanize, name: Mechanize, ats: ashby, token: mechanize }
+- { slug: posthog, name: PostHog, ats: ashby, token: posthog }
+- { slug: starbridge, name: Starbridge, ats: ashby, token: starbridge }
+- { slug: anterior, name: Anterior, ats: ashby, token: anterior }
+- { slug: shared-context-lab, name: Shared Context Lab, ats: ashby, token: sharedcontextlab }
+- { slug: pathos-ai, name: Pathos AI, ats: ashby, token: pathos }
+- { slug: janestreet, name: Janestreet, ats: greenhouse, token: janestreet }
+- { slug: benchling, name: Benchling, ats: ashby, token: benchling }
+- { slug: super, name: Super, ats: greenhouse, token: super }
+- { slug: inato, name: Inato, ats: ashby, token: inato }
+- { slug: clickhouse, name: ClickHouse, ats: ashby, token: clickhouse }
+- { slug: laelaps, name: Laelaps, ats: ashby, token: laelaps }
+- { slug: dayhoff-labs, name: Dayhoff Labs, ats: ashby, token: dayhoff-labs }
+- { slug: kimchi, name: Kimchi, ats: greenhouse, token: kimchi }
+- { slug: lemrock, name: Lemrock, ats: ashby, token: lemrock }
+- { slug: spaitial, name: Spaitial, ats: ashby, token: spaitial }
+- { slug: duck-duck-go, name: Duck Duck Go, ats: ashby, token: duck-duck-go }
+- { slug: nebius, name: Nebius, ats: greenhouse, token: nebius }
+- { slug: oscilar-com, name: Oscilar.com, ats: ashby, token: oscilar }
+- { slug: mastra, name: Mastra, ats: ashby, token: mastra }
+- { slug: lawzero, name: LawZero, ats: greenhouse, token: lawzero }
+- { slug: replit, name: Replit, ats: ashby, token: replit }
+- { slug: lovable, name: Lovable, ats: ashby, token: lovable }
+- { slug: otter-ai, name: Otter.ai, ats: greenhouse, token: otterai }
+- { slug: notion, name: Notion, ats: ashby, token: notion }
+- { slug: n8n, name: n8n, ats: ashby, token: n8n }
+- { slug: quillbot, name: QuillBot, ats: greenhouse, token: quillbot }
+- { slug: higgsfield, name: Higgsfield, ats: ashby, token: higgsfieldai }
+- { slug: fastino-labs, name: Fastino Labs, ats: ashby, token: fastino-ai }
+- { slug: doctrine, name: Doctrine, ats: lever, token: doctrine }
+- { slug: oura, name: Oura, ats: greenhouse, token: oura }
+- { slug: roku, name: Roku, ats: greenhouse, token: roku }
+- { slug: tebi, name: Tebi, ats: ashby, token: tebi }
+- { slug: photoroom, name: Photoroom, ats: ashby, token: photoroom }
+- { slug: pragmatike, name: Pragmatike, ats: ashby, token: pragmatike }
+- { slug: adjoe, name: adjoe, ats: ashby, token: adjoe }
+- { slug: owkin, name: Owkin, ats: ashby, token: owkin }
+- { slug: reducto, name: Reducto, ats: ashby, token: reducto }
+- { slug: albs-labs, name: Albs Labs, ats: ashby, token: albslabs }
+- { slug: juro, name: Juro, ats: ashby, token: juro }
+- { slug: faculty, name: Faculty, ats: ashby, token: faculty }
+- { slug: apollo-research, name: Apollo Research, ats: lever, token: apolloresearch }
+- { slug: sash, name: SASH, ats: ashby, token: sash }
+- { slug: securebio, name: SecureBio, ats: ashby, token: securebio }
+- { slug: lila-sciences, name: Lila Sciences, ats: greenhouse, token: lilasciences }
+- { slug: far-ai, name: FAR AI, ats: ashby, token: far.ai }
+- { slug: biohub, name: Biohub, ats: greenhouse, token: biohub }
+- { slug: elicit, name: Elicit, ats: ashby, token: elicit }
+- { slug: irregular, name: Irregular, ats: ashby, token: irregular }
+- { slug: ai-digest, name: AI Digest, ats: ashby, token: aidigest }
+- { slug: resolution, name: Resolution, ats: ashby, token: resolution }
+- { slug: reddit, name: Reddit, ats: greenhouse, token: reddit }
+- { slug: astera, name: Astera, ats: ashby, token: astera }
+- { slug: convergent-research, name: Convergent Research, ats: lever, token: convergentresearch }
+- { slug: wemolo, name: Wemolo, ats: ashby, token: wemolo }
+- { slug: 10a-labs, name: "10a Labs", ats: greenhouse, token: 10alabs }
+- { slug: white-circle, name: White Circle, ats: ashby, token: whitecircle }
+- { slug: future-of-life, name: Future of Life, ats: lever, token: futureof-life }
+- { slug: meridian-labs, name: Meridian Labs, ats: greenhouse, token: meridian }
+- { slug: center-for-ai-safety, name: Center for AI Safety, ats: greenhouse, token: centerforartificialintelligencesafetyinc }
+- { slug: valthos, name: Valthos, ats: ashby, token: valthos }

@@ -26,7 +26,7 @@ from . import paths
 from .config import CompanyEntry, ConfigError, load_watchlist
 from .discover import Watched, reconcile
 from .sources import board_page
-from .tables import CandidateCompany, CandidateStatus, Tier, utcnow
+from .tables import CandidateCompany, CandidateStatus, utcnow
 from .normalize import normalize_company, web_link
 
 
@@ -159,14 +159,9 @@ def slug_for(name: str) -> str:
     return slug
 
 
-def watchlist_line(slug: str, name: str, ats: str, token: str, tier: str | None) -> str:
-    """One watchlist entry in the flow style the file uses and quoted only where YAML needs it.
-
-    Without a tier the entry loads with the default one. `probe` leaves it out because a company
-    you looked up yourself is not one the loop discovered.
-    """
-    tail = f", tier: {tier}" if tier else ""
-    return f"- {{ slug: {slug}, name: {_scalar(name)}, ats: {ats}, token: {token}{tail} }}"
+def watchlist_line(slug: str, name: str, ats: str, token: str) -> str:
+    """One watchlist entry in the flow style the file uses and quoted only where YAML needs it."""
+    return f"- {{ slug: {slug}, name: {_scalar(name)}, ats: {ats}, token: {token} }}"
 
 
 # Bare words YAML would read as something other than a string.
@@ -191,7 +186,6 @@ def approve(
     *,
     slug: str | None = None,
     name: str | None = None,
-    tier: str = Tier.DISCOVERED,
     watchlist_path: Path | None = None,
     now: datetime | None = None,
 ) -> Approval:
@@ -217,7 +211,7 @@ def approve(
         )
     display = (name or candidate.name).strip()
     chosen = slug or slug_for(display)
-    line = watchlist_line(chosen, display, candidate.ats_type, candidate.ats_token, tier)
+    line = watchlist_line(chosen, display, candidate.ats_type, candidate.ats_token)
 
     # Validate the entry alone first and then against the file it is about to join.
     try:

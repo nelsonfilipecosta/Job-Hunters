@@ -36,7 +36,7 @@ from pydantic import (
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from . import paths, regions
-from .tables import AtsType, Tier, WorkMode
+from .tables import AtsType, WorkMode
 
 
 class ConfigError(Exception):
@@ -389,7 +389,6 @@ class CompanyEntry(StrictModel):
     slug: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]*$")]
     name: NonEmptyStr
     ats: AtsType
-    tier: Tier = Tier.DISCOVERED
     active: bool = True
     token: str | None = None
     ats_config: dict[str, Any] = Field(default_factory=dict)
@@ -421,7 +420,6 @@ class CompanyEntry(StrictModel):
             "name": self.name,
             "ats_type": self.ats.value,
             "ats_config": self.ats_config,
-            "tier": self.tier.value,
             "active": self.active,
         }
 

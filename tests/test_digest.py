@@ -626,10 +626,10 @@ def test_a_dry_run_sends_nothing_and_records_nothing(
     assert session.scalar(select(DigestAppearance)) is None
 
 
-def _company_added(session: Session, slug: str, days_ago: int, tier: str = "discovered") -> Company:
+def _company_added(session: Session, slug: str, days_ago: int) -> Company:
     """A watched company that joined the table this many days before NOW."""
     row = Company(slug=slug, name=slug.title(), ats_type="ashby", ats_config={"token": slug},
-                  tier=tier, created_at=NOW - timedelta(days=days_ago))
+                  created_at=NOW - timedelta(days=days_ago))
     session.add(row)
     session.commit()
     return row
@@ -645,16 +645,16 @@ def _settled(session: Session, company: Company) -> Company:
 def test_companies_added_this_week_are_reported_with_their_open_postings(
     session: Session, company: Company
 ) -> None:
-    """A company promoted or hand-written into the watchlist is news for a week, whatever its tier."""
+    """A company promoted or hand-written into the watchlist is news for a week."""
     _settled(session, company)
     fresh = _company_added(session, "prior-labs", 2)
     _company_added(session, "old-lab", 8)
-    hand_written = _company_added(session, "by-hand", 6, tier="lab")
+    hand_written = _company_added(session, "by-hand", 6)
     _ingest(session, fresh, make_posting("1", "Research Scientist"), make_posting("2", "Research Engineer"))
 
     digest = build_digest(session, _config(), SECRET, today=TODAY, now=NOW)
-    assert [(c.name, c.open_postings, c.tier) for c in digest.new_companies] == [
-        ("Prior-Labs", 2, "discovered"), ("By-Hand", 0, "lab"),
+    assert [(c.name, c.open_postings) for c in digest.new_companies] == [
+        ("Prior-Labs", 2), ("By-Hand", 0),
     ]
     assert digest.new_companies[0].added == (NOW - timedelta(days=2)).date()
     html = render(digest, "digest.html")
@@ -669,10 +669,10 @@ def test_the_seed_list_is_not_news_but_a_company_added_later_is(session: Session
     seed_time = NOW - timedelta(days=1)
     for index, slug in enumerate(("anthropic", "openai", "cohere")):
         session.add(Company(slug=slug, name=slug.title(), ats_type="ashby", ats_config={"token": slug},
-                            tier="lab", created_at=seed_time + timedelta(seconds=index)))
+                            created_at=seed_time + timedelta(seconds=index)))
     company.created_at = seed_time + timedelta(seconds=3)
     session.add(Company(slug="prior-labs", name="Prior Labs", ats_type="ashby", ats_config={"token": "x"},
-                        tier="discovered", created_at=seed_time + timedelta(hours=6)))
+                        created_at=seed_time + timedelta(hours=6)))
     session.commit()
 
     digest = build_digest(session, _config(), SECRET, today=TODAY, now=NOW)

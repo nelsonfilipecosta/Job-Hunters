@@ -447,7 +447,6 @@ def test_the_dashboard_shows_the_pipeline_and_the_timeline(
     assert "Pipeline" in text
     assert "applied" in text
     assert "Funnel" in text
-    assert "Response Rate" in text
 
 
 def test_a_dashboard_with_nothing_on_it_says_so(session: Session) -> None:
@@ -487,17 +486,11 @@ def watchlist(tmp_path, monkeypatch) -> Path:
     """A watchlist of this test's own, so approving from a page never edits `config/`."""
     target = tmp_path / "companies_watchlist.yaml"
     target.write_text(
-        "- { slug: anthropic, name: Anthropic, ats: greenhouse, token: anthropic, tier: lab }\n",
+        "- { slug: anthropic, name: Anthropic, ats: greenhouse, token: anthropic }\n",
         encoding="utf-8",
     )
     monkeypatch.setattr("job_hunters.paths.WATCHLIST_PATH", target)
     return target
-
-
-@pytest.fixture(autouse=True)
-def no_tier_call(monkeypatch) -> None:
-    """No test reaches the API. A suggestion is a bonus and every page works without one."""
-    monkeypatch.setattr("job_hunters.web.suggest_tier", lambda *_args, **_kwargs: None)
 
 
 def _candidate(session: Session, name: str, *, ats: str | None = "ashby",
@@ -580,12 +573,11 @@ def test_approving_from_the_page_appends_the_line_and_shows_it(
 
     with TestClient(app) as client:
         assert "Prior Labs" in client.get(f"/c/{token}").text
-        done = client.post(f"/c/{token}", data={"slug": "prior-labs", "name": "Prior Labs",
-                                                "tier": "lab"})
+        done = client.post(f"/c/{token}", data={"slug": "prior-labs", "name": "Prior Labs"})
 
     assert done.status_code == 200
     assert "added to the watchlist" in done.text.lower()
-    assert "slug: prior-labs" in done.text and "tier: lab" in done.text
+    assert "slug: prior-labs" in done.text
     assert "slug: prior-labs" in watchlist.read_text()
     decided = _decided(session, row.id)
     assert decided.status == CandidateStatus.APPROVED and decided.slug == "prior-labs"
@@ -599,40 +591,8 @@ def test_the_confirm_page_offers_the_fields_the_command_takes(
     with TestClient(app) as client:
         page = client.get(f"/c/{_candidate_token(CandidateAction.APPROVE, row.id)}").text
 
-    assert 'name="slug"' in page and 'name="name"' in page and 'name="tier"' in page
+    assert 'name="slug"' in page and 'name="name"' in page
     assert 'value="artificial-intelligence-underwriting-company"' in page
-    for tier in ("lab", "bigtech", "infra", "discovered"):
-        assert f'value="{tier}"' in page
-
-
-def test_a_suggested_tier_is_the_one_already_chosen(
-    session: Session, signed: str, watchlist: Path, monkeypatch
-) -> None:
-    """The suggestion is only useful if the reviewer can take it by pressing the button."""
-    from job_hunters.tables import Tier
-
-    row = _candidate(session, "Prior Labs")
-    monkeypatch.setattr(
-        "job_hunters.web.suggest_tier",
-        lambda *_args, **_kwargs: (Tier.LAB, "it trains foundation models"),
-    )
-    with TestClient(app) as client:
-        page = client.get(f"/c/{_candidate_token(CandidateAction.APPROVE, row.id)}").text
-
-    assert '<option value="lab" selected>' in page
-    assert "it trains foundation models" in page
-
-
-def test_a_page_still_works_when_no_tier_can_be_suggested(
-    session: Session, signed: str, watchlist: Path
-) -> None:
-    """No API key, no network or a refused call must not stop a company being approved."""
-    row = _candidate(session, "Prior Labs")
-    with TestClient(app) as client:
-        page = client.get(f"/c/{_candidate_token(CandidateAction.APPROVE, row.id)}").text
-
-    assert '<option value="discovered" selected>' in page
-    assert "suggestion" not in page
 
 
 def test_approving_twice_says_so_instead_of_writing_a_second_line(
@@ -643,9 +603,8 @@ def test_approving_twice_says_so_instead_of_writing_a_second_line(
     token = _candidate_token(CandidateAction.APPROVE, row.id)
 
     with TestClient(app) as client:
-        client.post(f"/c/{token}", data={"slug": "prior-labs", "name": "Prior Labs", "tier": "lab"})
-        again = client.post(f"/c/{token}", data={"slug": "prior-labs", "name": "Prior Labs",
-                                                 "tier": "lab"})
+        client.post(f"/c/{token}", data={"slug": "prior-labs", "name": "Prior Labs"})
+        again = client.post(f"/c/{token}", data={"slug": "prior-labs", "name": "Prior Labs"})
 
     assert "already in the watchlist as prior-labs" in again.text
     assert watchlist.read_text().count("slug: prior-labs") == 1
@@ -661,7 +620,7 @@ def test_a_slug_the_file_already_has_comes_back_as_a_fixable_form(
     with TestClient(app) as client:
         answer = client.post(
             f"/c/{_candidate_token(CandidateAction.APPROVE, row.id)}",
-            data={"slug": "anthropic", "name": "Anthropic Labs", "tier": "lab"},
+            data={"slug": "anthropic", "name": "Anthropic Labs"},
         )
 
     assert "anthropic" in answer.text and "already in" in answer.text
@@ -679,7 +638,7 @@ def test_a_company_with_no_board_cannot_be_approved_from_a_page_either(
 
     with TestClient(app) as client:
         page = client.get(f"/c/{token}").text
-        posted = client.post(f"/c/{token}", data={"slug": "tufalabs", "tier": "lab"})
+        posted = client.post(f"/c/{token}", data={"slug": "tufalabs"})
 
     for body in (page, posted.text):
         assert "no greenhouse, lever or ashby board was found" in body.lower()
@@ -837,7 +796,7 @@ def test_an_approved_company_cannot_be_undone_into_the_queue(
     row = _candidate(session, "Prior Labs")
     with TestClient(app) as client:
         client.post(f"/c/{_candidate_token(CandidateAction.APPROVE, row.id)}",
-                    data={"slug": "prior-labs", "name": "Prior Labs", "tier": "lab"})
+                    data={"slug": "prior-labs", "name": "Prior Labs"})
         refused = client.post(f"/c/{_candidate_token(CandidateAction.UNREJECT, row.id)}")
 
     assert "is in the watchlist" in refused.text
@@ -1126,7 +1085,7 @@ def test_the_funnel_lists_how_applications_ended_below_its_stages(
         )
         page = client.get("/").text
 
-    funnel = page[page.find("<h2>Funnel</h2>"):page.find("<h2>Response Rate</h2>")]
+    funnel = page[page.find("<h2>Funnel</h2>"):page.find('<h2 id="discovered">')]
     rows = re.findall(
         r'<td>([a-z ]+)</td>.*?<td class="num">(\d+)</td>\s*<td class="num">(\d+)%</td>',
         funnel, re.S,

@@ -46,7 +46,7 @@ def company(session: Session) -> Company:
     depends on another. Pytest builds the database first, then this row in it.
     """
     entry = Company(slug="acme", name="Acme", ats_type="greenhouse",
-                    ats_config={"token": "acme"}, tier="lab")
+                    ats_config={"token": "acme"})
     session.add(entry)
     session.commit()
     return entry
@@ -159,7 +159,7 @@ def make_source(
 def same_name_on(session: Session, company: Company, ats: str) -> Company:
     """A second saved entry with the name of this company, watching a board on another ATS."""
     other = Company(slug=f"{company.slug}-{ats}", name=company.name, ats_type=ats,
-                    ats_config={"token": company.slug}, tier=company.tier)
+                    ats_config={"token": company.slug})
     session.add(other)
     session.commit()
     return other

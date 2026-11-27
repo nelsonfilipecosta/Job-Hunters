@@ -48,23 +48,12 @@
   <p class="blurb">
     This appends one line to <code>companies_watchlist.yaml</code>. The board and its
     token were found by probing and are not editable here. The rest is yours to change.
-    {% if suggested %}The tier is a suggestion{% if because %}: {{ because }}{% endif %}{% endif %}
   </p>
   <form method="post" action="/c/{{ token }}">
     <table>
       <colgroup><col style="width:18%;"><col></colgroup>
       <tr><th>Name</th><td><input type="text" name="name" value="{{ name }}" size="40"></td></tr>
       <tr><th>Slug</th><td><input type="text" name="slug" value="{{ slug }}" size="40"></td></tr>
-      <tr>
-        <th>Tier</th>
-        <td>
-          <select name="tier">
-            {% for option in tiers %}
-              <option value="{{ option }}"{% if option == tier %} selected{% endif %}>{{ option }}</option>
-            {% endfor %}
-          </select>
-        </td>
-      </tr>
     </table>
     <div class="actions" style="padding-top:16px;">
       <button type="submit">{{ label }}</button>

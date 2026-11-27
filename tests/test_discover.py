@@ -45,7 +45,7 @@ PROFILE_DICT = {
     },
 }
 
-ACME = CompanyEntry(slug="acme", name="Acme", ats="greenhouse", token="acme", tier="lab")
+ACME = CompanyEntry(slug="acme", name="Acme", ats="greenhouse", token="acme")
 
 
 def _config(system: dict | None = None, watchlist: list[CompanyEntry] | None = None) -> AppConfig:
