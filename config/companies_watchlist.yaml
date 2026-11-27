@@ -11,7 +11,7 @@
 #   Codacy (Personio), Defined.ai, Priberam, Visor.ai, Automaise, YData, Lakera,
 #   LatticeFlow, Unique, Supertext, Squirro, Starmind, Visium, AlpineAI, Kaiko,
 #   Nexthink, Modulos, Unit8, Spitch, Trillium Labs, Midjourney, Tandem Health,
-#   Onos Health, Exa
+#   Onos Health, Exa, AE Studio, Pathos AI (Rippling board only), Meridian Labs
 #
 # Workday tenants (NVIDIA, IBM, Intel, Adobe, Salesforce, Qualcomm) become
 # available if Phase 1b is built:
@@ -80,7 +80,6 @@
 - { slug: starbridge,           name: Starbridge,           ats: ashby,      token: starbridge }
 - { slug: anterior,             name: Anterior,             ats: ashby,      token: anterior }
 - { slug: shared-context-lab,   name: Shared Context Lab,   ats: ashby,      token: sharedcontextlab }
-- { slug: pathos-ai,            name: Pathos AI,            ats: ashby,      token: pathos }
 - { slug: janestreet,           name: Janestreet,           ats: greenhouse, token: janestreet }
 - { slug: benchling,            name: Benchling,            ats: ashby,      token: benchling }
 - { slug: super,                name: Super,                ats: greenhouse, token: super }
@@ -109,7 +108,6 @@
 - { slug: roku,                 name: Roku,                 ats: greenhouse, token: roku }
 - { slug: tebi,                 name: Tebi,                 ats: ashby,      token: tebi }
 - { slug: photoroom,            name: Photoroom,            ats: ashby,      token: photoroom }
-- { slug: pragmatike,           name: Pragmatike,           ats: ashby,      token: pragmatike }
 - { slug: adjoe,                name: adjoe,                ats: ashby,      token: adjoe }
 - { slug: owkin,                name: Owkin,                ats: ashby,      token: owkin }
 - { slug: reducto,              name: Reducto,              ats: ashby,      token: reducto }
@@ -133,6 +131,5 @@
 - { slug: 10a-labs,             name: "10a Labs",           ats: greenhouse, token: 10alabs }
 - { slug: white-circle,         name: White Circle,         ats: ashby,      token: whitecircle }
 - { slug: future-of-life,       name: Future of Life,       ats: lever,      token: futureof-life }
-- { slug: meridian-labs,        name: Meridian Labs,        ats: greenhouse, token: meridian }
 - { slug: center-for-ai-safety, name: Center for AI Safety, ats: greenhouse, token: centerforartificialintelligencesafetyinc }
 - { slug: valthos,              name: Valthos,              ats: ashby,      token: valthos }
