@@ -34,7 +34,7 @@
         <td class="mid">{{ role.score }}</td>
         <td>
           {% if role.apply_url %}
-            <a href="{{ role.apply_url }}" rel="noreferrer">{{ role.title }}</a>
+            {{ role.apply_url | link_to(role.title, rel="noreferrer") }}
           {% else %}
             {{ role.title }}
           {% endif %}
@@ -92,7 +92,7 @@
   <div class="card">
     <div style="font-size:15px;font-weight:600;">
       {% if application.apply_url %}
-        <a href="{{ application.apply_url }}" rel="noreferrer">{{ application.title }}</a>
+        {{ application.apply_url | link_to(application.title, rel="noreferrer") }}
       {% else %}
         {{ application.title }}
       {% endif %}
@@ -164,7 +164,7 @@
           <td class="mid">{{ role.score if role.score is not none else '&mdash;' | safe }}</td>
           <td>
             {% if role.apply_url %}
-              <a href="{{ role.apply_url }}" rel="noreferrer">{{ role.title }}</a>
+              {{ role.apply_url | link_to(role.title, rel="noreferrer") }}
             {% else %}
               {{ role.title }}
             {% endif %}
@@ -276,7 +276,7 @@
       <tr>
         <td>
           {% if entry.page_url %}
-            <a href="{{ entry.page_url }}" rel="noreferrer">{{ entry.name }}</a>
+            {{ entry.page_url | link_to(entry.name, rel="noreferrer") }}
           {% else %}
             {{ entry.name }}
           {% endif %}
@@ -328,7 +328,7 @@
         <tr>
           <td>
             {% if entry.page_url %}
-              <a href="{{ entry.page_url }}" rel="noreferrer">{{ entry.name }}</a>
+              {{ entry.page_url | link_to(entry.name, rel="noreferrer") }}
             {% else %}
               {{ entry.name }}
             {% endif %}
@@ -372,7 +372,7 @@
         <tr>
           <td>
             {% if entry.page_url %}
-              <a href="{{ entry.page_url }}" rel="noreferrer">{{ entry.name }}</a>
+              {{ entry.page_url | link_to(entry.name, rel="noreferrer") }}
             {% else %}
               {{ entry.name }}
             {% endif %}

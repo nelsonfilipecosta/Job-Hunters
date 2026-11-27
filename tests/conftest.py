@@ -156,6 +156,15 @@ def make_source(
     )
 
 
+def same_name_on(session: Session, company: Company, ats: str) -> Company:
+    """A second saved entry with the name of this company, watching a board on another ATS."""
+    other = Company(slug=f"{company.slug}-{ats}", name=company.name, ats_type=ats,
+                    ats_config={"token": company.slug}, tier=company.tier)
+    session.add(other)
+    session.commit()
+    return other
+
+
 class FakeAdapter:
     """An adapter that returns a scripted sequence of results - one per fetch() call.
 

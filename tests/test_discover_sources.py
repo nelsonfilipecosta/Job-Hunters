@@ -1,4 +1,4 @@
-"""Tests for the four `discover` sources against recorded responses.
+"""Tests for the six `discover` sources against recorded responses.
 
 No test here touches the network. Each source is given an `httpx2.Client`
 whose transport answers from `tests/fixtures/discover/*.json` (real payloads
@@ -19,12 +19,16 @@ from job_hunters.sources import (
     ADAPTERS,
     DISCOVER_SOURCES,
     ArbeitnowSource,
+    EightyThousandHoursSource,
     HackerNewsSource,
+    ProbablyGoodSource,
     RemoteOkSource,
     RemotiveSource,
     get_discover_source,
     replay_posting,
 )
+from job_hunters.config import AirtableTable
+from job_hunters.probe import token_from_url
 from job_hunters.sources.hn import ITEM_URL, SEARCH_URL
 
 FIXTURES = Path(__file__).parent / "fixtures" / "discover"
@@ -59,9 +63,11 @@ def _hn_client(search=None, thread=None) -> httpx2.Client:
     return httpx2.Client(transport=httpx2.MockTransport(handler))
 
 
-def test_the_discover_registry_names_the_four_sources_and_not_the_boards() -> None:
+def test_the_discover_registry_names_the_six_sources_and_not_the_boards() -> None:
     """The `discover` sources and the ATS adapters are two registries with nothing in common."""
-    assert set(DISCOVER_SOURCES) == {"hn", "remoteok", "arbeitnow", "remotive"}
+    assert set(DISCOVER_SOURCES) == {
+        "hn", "remoteok", "arbeitnow", "remotive", "eighty_k", "probably_good",
+    }
     assert not set(DISCOVER_SOURCES) & set(ADAPTERS)
     assert isinstance(get_discover_source("remotive"), RemotiveSource)
 
@@ -208,3 +214,182 @@ def test_a_payload_of_the_wrong_shape_is_a_failure(source, broken) -> None:
     result = source(_client_returning(broken)).fetch()
     assert result.status == FetchStatus.FAILED
     assert "payload" in result.error.lower()
+
+
+TABLE = AirtableTable(base="app0000000000000a", table="tbl0000000000000a")
+
+
+def _airtable(source, pages: list[dict], seen: list[httpx2.Request] | None = None, token: str = "pat-test"):
+    """An Airtable source whose client answers page `n` for the request carrying offset `n`."""
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        """Serves the page the offset names and records the request."""
+        if seen is not None:
+            seen.append(request)
+        return httpx2.Response(200, json=pages[int(request.url.params.get("offset", "0"))])
+
+    return source(TABLE, token, httpx2.Client(transport=httpx2.MockTransport(handler)), pause=lambda s: None)
+
+
+def test_80000_hours_names_the_org_and_passes_a_clean_board_link_to_the_probe() -> None:
+    """A Greenhouse apply link names the board outright, so the probe can try it first."""
+    payload = _load("eighty_k.json")
+    result = _airtable(EightyThousandHoursSource, [payload]).fetch()
+    assert result.status == FetchStatus.OK
+    anthropic = next(item for item in result.items if item.company_name == "Anthropic")
+    assert anthropic.source == "eighty_k"
+    assert anthropic.source_job_id == payload["records"][0]["id"]
+    assert "Interpretability" in anthropic.title
+    assert anthropic.careers_url == anthropic.url
+    assert "greenhouse.io/anthropic" in anthropic.careers_url
+    assert anthropic.description
+    assert anthropic.posted_at.tzinfo is not None
+    assert replay_posting("eighty_k", anthropic.raw) == anthropic
+
+
+def test_80000_hours_passes_a_board_whose_name_holds_a_dot() -> None:
+    """`jobs.ashbyhq.com/far.ai` names the board `far.ai` whole, so the apply link goes to the probe."""
+    result = _airtable(EightyThousandHoursSource, [_load("eighty_k.json")]).fetch()
+    far = next(item for item in result.items if item.company_name == "FAR AI")
+    assert far.careers_url == far.url
+    assert token_from_url(far.careers_url) == ("ashby", "far.ai")
+
+
+def _row_with(**fields) -> dict:
+    """One recorded 80,000 Hours row with some of its columns replaced."""
+    record = _load("eighty_k.json")["records"][0]
+    return {**record, "fields": {**record["fields"], **fields}}
+
+
+def test_80000_hours_reads_a_greenhouse_embed_link_by_the_board_it_names() -> None:
+    """An `embed/job_app?for=` apply link names its board in the query, never the word `embed`."""
+    link = "https://job-boards.greenhouse.io/embed/job_app?for=twosixtechnologies&token=6228304004"
+    posting = EightyThousandHoursSource._to_posting(_row_with(**{"Vacancy Button": link}))
+    assert posting.careers_url == link
+    assert token_from_url(posting.careers_url) == ("greenhouse", "twosixtechnologies")
+
+
+def test_80000_hours_falls_back_to_a_careers_page_that_names_a_board_whole() -> None:
+    """When the apply link names no board, the vacancies page is passed on and read whole."""
+    posting = EightyThousandHoursSource._to_posting(_row_with(**{
+        "Vacancy Button": "https://www.example.org/jobs/1",
+        "Org's vacancies page": "https://jobs.ashbyhq.com/far.ai",
+    }))
+    assert token_from_url(posting.careers_url) == ("ashby", "far.ai")
+
+
+def test_80000_hours_falls_back_to_the_careers_page_when_no_link_names_a_board() -> None:
+    """An organization hiring on its own site still gets its careers page recorded."""
+    result = _airtable(EightyThousandHoursSource, [_load("eighty_k.json")]).fetch()
+    aixi = next(item for item in result.items if item.company_name == "AIXI Labs")
+    assert aixi.careers_url == aixi.raw["fields"]["Org's vacancies page"]
+    assert '"' not in (aixi.location_raw or "")
+
+
+def test_probably_good_names_the_organization_and_drops_a_link_to_nowhere() -> None:
+    """A short link ending in `undefined` is a broken row on their side and is not kept as the url."""
+    payload = _load("probably_good.json")
+    result = _airtable(ProbablyGoodSource, [payload]).fetch()
+    assert result.status == FetchStatus.OK
+    assert {item.company_name for item in result.items} == {
+        "Google DeepMind", "Center for a New American Security (CNAS)",
+    }
+    deepmind = next(item for item in result.items if item.company_name == "Google DeepMind")
+    assert deepmind.source == "probably_good"
+    assert deepmind.url.startswith("https://go.probablygood.org/")
+    assert deepmind.careers_url is None
+    cnas = next(item for item in result.items if "CNAS" in item.company_name)
+    assert cnas.url is None
+    assert replay_posting("probably_good", cnas.raw) == cnas
+
+
+def test_an_airtable_table_is_read_page_by_page_with_the_token() -> None:
+    """Every page is fetched until Airtable stops sending an offset, each one authorized."""
+    record = _load("probably_good.json")["records"][0]
+    pages = [
+        {"records": [dict(record, id="rec1")], "offset": "1"},
+        {"records": [dict(record, id="rec2")], "offset": "2"},
+        {"records": [dict(record, id="rec3")]},
+    ]
+    seen: list[httpx2.Request] = []
+    pauses: list[float] = []
+    source = _airtable(ProbablyGoodSource, pages, seen)
+    source._pause = pauses.append
+    result = source.fetch()
+    assert [item.source_job_id for item in result.items] == ["rec1", "rec2", "rec3"]
+    assert len(seen) == 3 and len(pauses) == 2
+    assert all(request.headers["Authorization"] == "Bearer pat-test" for request in seen)
+    assert str(seen[0].url).startswith("https://api.airtable.com/v0/app0000000000000a/tbl0000000000000a")
+
+
+def test_a_row_without_a_title_or_an_organization_is_skipped() -> None:
+    """There is nothing to filter without a title and nobody to queue without an organization."""
+    record = _load("probably_good.json")["records"][0]
+    fields = dict(record["fields"])
+    fields.pop("Organization")
+    page = {"records": [record, dict(record, id="recNoOrg", fields=fields)]}
+    result = _airtable(ProbablyGoodSource, [page]).fetch()
+    assert result.status == FetchStatus.OK
+    assert [item.source_job_id for item in result.items] == [record["id"]]
+
+
+def test_a_table_whose_columns_were_renamed_is_a_failure_not_an_empty_week() -> None:
+    """If no row has the columns the source reads, the board changed and that is reported."""
+    page = {"records": [{"id": "rec1", "createdTime": "2026-11-26T00:00:00.000Z", "fields": {"Name": "x"}}]}
+    result = _airtable(EightyThousandHoursSource, [page]).fetch()
+    assert result.status == FetchStatus.FAILED
+    assert "renamed" in result.error
+
+
+def test_an_airtable_source_without_a_token_fails_before_any_request() -> None:
+    """A missing `AIRTABLE_TOKEN` is named in the failure and nothing is sent."""
+    seen: list[httpx2.Request] = []
+    result = _airtable(ProbablyGoodSource, [{"records": []}], seen, token="").fetch()
+    assert result.status == FetchStatus.FAILED
+    assert "AIRTABLE_TOKEN" in result.error
+    assert seen == []
+
+
+def test_an_airtable_error_is_reported_without_the_token() -> None:
+    """A 401 is a failed fetch naming the status, and the token never reaches the message."""
+    client = httpx2.Client(transport=httpx2.MockTransport(lambda request: httpx2.Response(401, json={})))
+    result = EightyThousandHoursSource(TABLE, "pat-secret", client, pause=lambda s: None).fetch()
+    assert result.status == FetchStatus.FAILED
+    assert "401" in result.error
+    assert "pat-secret" not in result.error
+
+
+@pytest.mark.parametrize("source", [EightyThousandHoursSource, ProbablyGoodSource])
+def test_an_airtable_network_error_is_a_failed_result_not_an_exception(source) -> None:
+    """An unreachable Airtable is `FetchResult.failed`, the same as every other source."""
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        """Raises the way httpx does when the host is unreachable."""
+        raise httpx2.ConnectError("no route", request=request)
+
+    result = source(TABLE, "pat-test", httpx2.Client(transport=httpx2.MockTransport(handler))).fetch()
+    assert result.status == FetchStatus.FAILED
+    assert "ConnectError" in result.error
+
+
+def test_an_airtable_source_is_built_from_the_config_and_the_token() -> None:
+    """The registry hands the table under `discover.tables` and `AIRTABLE_TOKEN` to the source."""
+    from job_hunters.config import AppConfig, Secrets, SearchProfile, SystemConfig
+    from pydantic import SecretStr
+
+    tables = {"eighty_k": {"base": TABLE.base, "table": TABLE.table}}
+    config = AppConfig(
+        search_profile=SearchProfile.model_validate(
+            {"titles": {"include": ["x"]}, "keywords": {"strong": ["y"]},
+             "location": {"base": "portugal", "priority": [{"work_modes": ["remote"], "regions": ["portugal"]}],
+                          "work_authorization": {"have": ["eu"]}},
+             "scoring": {"threshold": 70, "max_llm_scores_per_run": 1, "rubric": "r",
+                         "bands": [{"low": 0, "high": 100, "meaning": "m"}]}}
+        ),
+        system=SystemConfig.model_validate({"discover": {"tables": tables}}),
+        watchlist=[],
+        secrets=Secrets(_env_file=None, airtable_token=SecretStr("pat-test")),
+    )
+    source = get_discover_source("eighty_k", config)
+    assert isinstance(source, EightyThousandHoursSource)
+    assert source._table == TABLE and source._token == "pat-test"

@@ -13,7 +13,7 @@ import anthropic
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from conftest import FakeAdapter, FakeAnthropic, api_error, make_posting, ok, verdict
+from conftest import FakeAdapter, FakeAnthropic, api_error, make_posting, ok, same_name_on, verdict
 from job_hunters.config import SearchProfile
 from job_hunters.ingest import ingest_company
 from job_hunters.judge import Judge, Verdict
@@ -169,7 +169,8 @@ def test_every_open_posting_of_a_job_is_judged_on_its_own_text(session: Session,
 def test_identical_sibling_texts_share_one_call(session: Session, company: Company) -> None:
     """The same text from two boards is judged once and both postings get a row."""
     ingest_company(session, company, FakeAdapter.returning("greenhouse", make_posting("g1")), NOW)
-    ingest_company(session, company, FakeAdapter.returning("ashby", make_posting("a1", source="ashby")), NOW)
+    ingest_company(session, same_name_on(session, company, "ashby"),
+                   FakeAdapter.returning("ashby", make_posting("a1", source="ashby")), NOW)
     session.commit()
     judge, client = _judge(verdict(75))
 

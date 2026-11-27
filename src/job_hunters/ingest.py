@@ -1,6 +1,7 @@
 """Fetches every watched board and reconciles what it finds into the database.
 
-One run does, per active company:
+One run first makes the `companies` table mirror the watchlist. Then, per active
+company, it does:
 
     1. Record a `fetch_runs` row and call the company's adapter.
     2. If the fetch failed, record why and touch nothing else.
@@ -8,7 +9,8 @@ One run does, per active company:
        `(source, source_job_id)`, so a second run updates `last_seen` instead of
        inserting again) and attach it to a `jobs` row via `dedup.resolve_job`.
     4. Only if the fetch succeeded and returned at least one posting, mark every
-       posting from this source that was not in the response as closed.
+       open posting of the company that was not in the response as closed,
+       whatever board it came from.
     5. Move any job whose displayed posting just closed onto one of its
        postings that is still open, so the digest never links to a dead one.
 
@@ -19,14 +21,15 @@ adapter must never roll back or abort the others.
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
-from .config import CompanyEntry, load_watchlist
+from .config import CompanyEntry, board_key, load_watchlist
 from .db import session_scope
 from .dedup import resolve_job
 from .tables import Company, FetchRun, FetchStatus, Job, JobSource, as_utc, utcnow
@@ -82,19 +85,36 @@ class IngestReport:
 # ---------------------------------------------------------------------------
 
 
-def sync_companies(session: Session, watchlist: list[CompanyEntry]) -> int:
+def sync_companies(
+    session: Session, watchlist: list[CompanyEntry], now: datetime | None = None
+) -> int:
     """Makes the `companies` table mirror the watchlist. Returns how many are active.
 
     Upserts by slug. A company removed from the watchlist is deactivated, not
     deleted. Its jobs and any application history stay, it just stops being
-    fetched.
+    fetched. Its open postings are closed, since no fetch would ever close them.
+
+    A new slug on the board of a row whose slug left the file renames that row
+    instead of adding a second one. Every posting on that board already belongs
+    to the row, so a second row would have all of them refused and get no jobs.
     """
+    now = now or utcnow()
     wanted = {entry.slug: entry for entry in watchlist}
     existing = {c.slug: c for c in session.scalars(select(Company)).all()}
+
+    departed: dict[tuple[str, ...], Company] = {}
+    for company in sorted(existing.values(), key=lambda c: (not c.active, c.id)):
+        if company.slug not in wanted:
+            departed.setdefault(board_key(company.ats_type, company.ats_config), company)
 
     for slug, entry in wanted.items():
         values = entry.to_company_kwargs()
         company = existing.get(slug)
+        if company is None:
+            company = departed.pop(entry.board, None)
+            if company is not None:
+                log.info("%s: renamed from %s, which watched the same board", slug, company.slug)
+                del existing[company.slug]
         if company is None:
             session.add(Company(**values))
         else:
@@ -105,7 +125,26 @@ def sync_companies(session: Session, watchlist: list[CompanyEntry]) -> int:
             company.active = False
             log.info("%s: no longer in the watchlist - deactivated", slug)
     session.flush()
+    _close_unwatched_postings(session, now)
     return sum(1 for e in watchlist if e.active)
+
+
+def _close_unwatched_postings(session: Session, now: datetime) -> None:
+    """Closes every open posting of a company no longer watched and moves its jobs off them."""
+    stale = session.scalars(
+        select(JobSource)
+        .join(Company, JobSource.company_id == Company.id)
+        .where(Company.active.is_(False), JobSource.is_open.is_(True))
+    ).all()
+    if not stale:
+        return
+    for source in stale:
+        source.is_open = False
+    for slug, count in sorted(Counter(source.company.slug for source in stale).items()):
+        log.info("%s: not watched, so its %d open postings were closed", slug, count)
+    session.flush()
+    _repoint_closed_primaries(session, stale, now)
+    session.flush()
 
 
 # ---------------------------------------------------------------------------
@@ -258,17 +297,16 @@ def ingest_company(
         log.warning("%s: board returned no postings. Leaving existing ones open.", company.slug)
         return report
 
-    seen: set[str] = set()
+    seen: set[tuple[str, str]] = set()
     for posting in result.items:
-        seen.add(posting.source_job_id)
+        seen.add((str(posting.source), posting.source_job_id))
         _upsert_posting(session, company, posting, now, report)
 
     stale = session.scalars(
         select(JobSource).where(
             JobSource.company_id == company.id,
-            JobSource.source == str(adapter.source),
             JobSource.is_open.is_(True),
-            JobSource.source_job_id.not_in(seen),
+            tuple_(JobSource.source, JobSource.source_job_id).not_in(list(seen)),
         )
     ).all()
     for source in stale:

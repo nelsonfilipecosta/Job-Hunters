@@ -219,6 +219,27 @@ def test_a_posting_the_model_cannot_name_is_remembered_but_not_queued(session: S
     assert len(client.requests) == 1
 
 
+def test_a_structured_source_s_careers_link_reaches_the_probe(session: Session) -> None:
+    """An aggregator that names the board in its apply link spares the probe a guess."""
+    prober = FakeProber({"goodfire": [board("ashby", "goodfire-ai", 40), board("greenhouse", "goodfire", 5)]})
+    posting = sighting("1", "Goodfire", careers_url="https://job-boards.greenhouse.io/goodfire/jobs/1")
+    _run(session, _remoteok(posting), prober=prober)
+    assert prober.calls == [("Goodfire", ("goodfire",))]
+    [candidate] = _candidates(session)
+    assert (candidate.ats_type, candidate.ats_token) == ("greenhouse", "goodfire")
+    assert candidate.careers_url == "https://job-boards.greenhouse.io/goodfire/jobs/1"
+
+
+def test_a_board_name_with_a_dot_reaches_the_probe_whole(session: Session) -> None:
+    """`jobs.ashbyhq.com/far.ai` is tried as `far.ai` and never cut to `far`, the board of somebody else."""
+    prober = FakeProber({"far ai": [board("ashby", "far", 40), board("ashby", "far.ai", 23)]})
+    posting = sighting("1", "FAR AI", careers_url="https://jobs.ashbyhq.com/far.ai/50a65dc0")
+    _run(session, _remoteok(posting), prober=prober)
+    assert prober.calls == [("FAR AI", ("far.ai",))]
+    [candidate] = _candidates(session)
+    assert (candidate.ats_type, candidate.ats_token) == ("ashby", "far.ai")
+
+
 def test_a_careers_link_naming_a_board_is_tried_first_and_wins(session: Session) -> None:
     """The token in `jobs.ashbyhq.com/prior-labs` beats a busier board under another spelling."""
     extractor, _ = _extractor(
@@ -231,6 +252,26 @@ def test_a_careers_link_naming_a_board_is_tried_first_and_wins(session: Session)
     [candidate] = _candidates(session)
     assert (candidate.ats_type, candidate.ats_token) == ("ashby", "prior-labs")
     assert candidate.careers_url == "https://jobs.ashbyhq.com/prior-labs/123"
+
+
+def test_a_careers_link_that_is_not_a_web_address_is_never_stored(session: Session) -> None:
+    """The model copies the link out of a comment, so a `javascript:` one must not reach the dashboard."""
+    extractor, _ = _extractor(
+        Extraction(company="Prior Labs", roles=["Research Scientist"],
+                   careers_url="javascript:alert(document.cookie)")
+    )
+    prober = FakeProber({"prior labs": [board("ashby", "prior-labs", 3)]})
+    _run(session, _hn(comment("1", "Prior Labs | Berlin\nResearch scientist.")), extractor=extractor, prober=prober)
+    [candidate] = _candidates(session)
+    assert candidate.careers_url is None
+    assert (candidate.ats_type, candidate.ats_token) == ("ashby", "prior-labs")
+
+
+def test_a_careers_page_written_without_its_scheme_is_stored_as_a_web_link(session: Session) -> None:
+    """`axmed.teamtailor.com/jobs` is a real page, so it gains `https://` and is not dropped."""
+    _run(session, _remoteok(sighting("1", "Axmed", careers_url="axmed.teamtailor.com/jobs")), prober=FakeProber())
+    [candidate] = _candidates(session)
+    assert candidate.careers_url == "https://axmed.teamtailor.com/jobs"
 
 
 def test_a_fatal_extraction_error_stops_the_prose_and_not_the_other_sources(session: Session) -> None:

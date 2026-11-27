@@ -108,6 +108,8 @@ class SourceKind(StrEnum):
     REMOTEOK = "remoteok"
     ARBEITNOW = "arbeitnow"
     REMOTIVE = "remotive"
+    EIGHTY_K = "eighty_k"
+    PROBABLY_GOOD = "probably_good"
 
 
 class WorkMode(StrEnum):

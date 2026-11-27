@@ -27,7 +27,7 @@ from .config import CompanyEntry, ConfigError, load_watchlist
 from .discover import Watched, reconcile
 from .sources import board_page
 from .tables import CandidateCompany, CandidateStatus, Tier, utcnow
-from .normalize import normalize_company
+from .normalize import normalize_company, web_link
 
 
 class PromoteError(Exception):
@@ -106,7 +106,7 @@ def queued(candidate: CandidateCompany) -> Queued:
         board_url=candidate.board_url,
         board_jobs=candidate.board_jobs,
         careers_url=candidate.careers_url,
-        page_url=candidate.careers_url or board_page(candidate.ats_type, candidate.ats_token),
+        page_url=web_link(candidate.careers_url) or board_page(candidate.ats_type, candidate.ats_token),
         roles=tuple(candidate.roles or []),
         sightings=candidate.sightings or 0,
         sources=tuple(sorted({str(item.get("source", "")) for item in evidence} - {""})),

@@ -50,8 +50,10 @@ class RawPosting:
     is_remote: bool | None = None
     location_hints: tuple[str, ...] = ()
     posted_at: datetime | None = None
-    # Only `discover` sources set this.
+    # Only `discover` sources set these. `careers_url` is a link that may name the
+    # company's board, which the probe then tries before guessing slugs.
     company_name: str | None = None
+    careers_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -113,14 +115,22 @@ def default_client(
     )
 
 
-def get_json(client: httpx2.Client, url: str) -> Any:
+def get_json(
+    client: httpx2.Client,
+    url: str,
+    *,
+    params: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+) -> Any:
     """GET a URL and return its JSON, raising SourceError on any failure.
 
     Every way this can go wrong is turned into one exception type with a readable
-    message, so each adapter's `fetch` is a single try/except rather than four.
+    message, so each adapter's `fetch` is a single try/except instead of four. The
+    message names the URL without its query and never the headers, which may carry
+    a token.
     """
     try:
-        response = client.get(url)
+        response = client.get(url, params=params, headers=headers)
         response.raise_for_status()
     except httpx2.HTTPStatusError as exc:
         raise SourceError(f"HTTP {exc.response.status_code} for {url}") from exc

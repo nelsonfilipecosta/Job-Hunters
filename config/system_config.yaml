@@ -48,6 +48,15 @@ discover:
     remoteok:  true
     arbeitnow: true
     remotive:  true
+    # The two boards shared as Airtable tables. Each needs its table below and
+    # AIRTABLE_TOKEN in `.env`.
+    eighty_k:       true
+    probably_good:  true
+  # The copies synced into your own Airtable account from the two ids in each
+  # table's URL: https://airtable.com/<base>/<table>/...
+  tables:
+    eighty_k:      { base: app0j3FyHgQeBYOKd, table: tblIre0hJy2p9zks6 }
+    probably_good: { base: appZiMF2Ejwv8lHCE, table: tblSDO9vTveofHRqv }
   # Cap on the model calls that read a company out of HN prose, per run.
   max_extractions_per_run: 100
   # A company with no board found is probed again after this many days.

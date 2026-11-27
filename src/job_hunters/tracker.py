@@ -397,7 +397,7 @@ def record_event(
             changed=False,
             headline="Nothing was changed",
             detail=(
-                "There is no application here to add to. Mark the job applied first."
+                "There is no application here to add to. Mark the job applied first "
                 "and its timeline starts with that."
             ),
             status=application.status if application is not None else None,

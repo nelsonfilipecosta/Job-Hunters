@@ -44,7 +44,7 @@
           <div style="font-size:15px;font-weight:600;">
             <span style="display:inline-block;min-width:32px;font-size:13px;font-weight:700;color:#3f3f46;">{{ entry.score }}</span>
             {% if entry.apply_url %}
-              <a href="{{ entry.apply_url }}" style="color:#18181b;text-decoration:none;">{{ entry.title }}</a>
+              {{ entry.apply_url | link_to(entry.title, style="color:#18181b;text-decoration:none;") }}
             {% else %}
               {{ entry.title }}
             {% endif %}
@@ -73,7 +73,7 @@
 
           <div style="font-size:12px;padding-top:12px;">
             {% if entry.apply_url %}
-              <a href="{{ entry.apply_url }}" style="color:#3f3f46;text-decoration:underline;">Open posting</a>
+              {{ entry.apply_url | link_to("Open posting", style="color:#3f3f46;text-decoration:underline;") }}
               <span style="color:#d4d4d8;">&nbsp;|&nbsp;</span>
             {% endif %}
             {% for link in entry.links %}

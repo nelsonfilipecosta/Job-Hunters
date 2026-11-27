@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import httpx2
 
@@ -51,24 +52,36 @@ def slug_variants(name: str) -> list[str]:
     return [v for v in variants if not (v in seen or seen.add(v))]
 
 
-# A careers link that points straight at a board names its ATS and token. The
-# token is whatever follows the host, up to the next slash or query string.
-_BOARD_LINKS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("greenhouse", re.compile(r"(?:boards|job-boards)\.greenhouse\.io/(?:embed/job_board\?for=)?([A-Za-z0-9-]+)")),
-    ("lever", re.compile(r"jobs\.lever\.co/([A-Za-z0-9-]+)")),
-    ("ashby", re.compile(r"jobs\.ashbyhq\.com/([A-Za-z0-9-]+)")),
-)
+_BOARD_HOSTS: dict[str, str] = {
+    "boards.greenhouse.io": "greenhouse",
+    "job-boards.greenhouse.io": "greenhouse",
+    "jobs.lever.co": "lever",
+    "jobs.ashbyhq.com": "ashby",
+}
 
 
 def token_from_url(url: str | None) -> tuple[str, str] | None:
     """The (ATS, token) a careers link names or None when it is not a board link."""
-    if not url:
+    text = (url or "").strip()
+    if not text:
         return None
-    for ats, pattern in _BOARD_LINKS:
-        match = pattern.search(url)
-        if match:
-            return ats, match.group(1).lower()
-    return None
+    try:
+        parts = urlsplit(text if "://" in text else f"https://{text}")
+        host = (parts.hostname or "").lower()
+    except ValueError:  # a malformed address, such as an unclosed IPv6 bracket
+        return None
+    ats = _BOARD_HOSTS.get(host)
+    if ats is None:
+        return None
+    segments = [unquote(segment) for segment in parts.path.split("/") if segment]
+    if ats == "greenhouse" and segments[:1] == ["embed"]:
+        token = parse_qs(parts.query).get("for", [""])[0]
+    else:
+        token = segments[0] if segments else ""
+    token = token.strip()
+    if not token or any(char in token for char in "/?#"):
+        return None
+    return ats, token.lower()
 
 
 def _probe_one(client: httpx2.Client, ats: str, url: str, token: str) -> Board | None:

@@ -36,7 +36,7 @@ from job_hunters.config import (
 
 SECRET_NAMES = (
     "ANTHROPIC_API_KEY", "SMTP_PASSWORD", "ACTION_TOKEN_SECRET",
-    "DIGEST_TO", "DIGEST_FROM", "SMTP_USERNAME",
+    "DIGEST_TO", "DIGEST_FROM", "SMTP_USERNAME", "AIRTABLE_TOKEN",
 )
 
 
@@ -346,6 +346,26 @@ def test_duplicate_slug_is_rejected(tmp_path: Path) -> None:
         load_watchlist(_write(tmp_path, "companies_watchlist.yaml", entries))
 
 
+def test_two_entries_on_one_board_are_rejected(tmp_path: Path) -> None:
+    """Two slugs on one board would both claim its postings, so the file is refused whatever the case."""
+    entries = [
+        {"slug": "far-ai", "name": "FAR AI", "ats": "ashby", "token": "far.ai"},
+        {"slug": "far", "name": "FAR", "ats": "ashby", "token": "FAR.AI"},
+    ]
+    with pytest.raises(ConfigError, match="same board: far-ai and far"):
+        load_watchlist(_write(tmp_path, "companies_watchlist.yaml", entries))
+
+
+def test_one_token_on_two_ats_names_two_boards(tmp_path: Path) -> None:
+    """The same token on Greenhouse and on Lever names two different boards, so both entries load."""
+    entries = [
+        {"slug": "acme", "name": "Acme", "ats": "greenhouse", "token": "acme"},
+        {"slug": "acme-labs", "name": "Acme Labs", "ats": "lever", "token": "acme"},
+    ]
+    loaded = load_watchlist(_write(tmp_path, "companies_watchlist.yaml", entries))
+    assert [entry.slug for entry in loaded] == ["acme", "acme-labs"]
+
+
 def test_bad_entry_error_names_its_index(tmp_path: Path) -> None:
     """A bad entry is reported by its position, which matters in a 28-line file."""
     entries = [
@@ -381,7 +401,7 @@ def test_secrets_are_read_from_a_dotenv_file_in_the_example_format(tmp_path: Pat
     assert secrets.require("anthropic_api_key") == "sk-ant-test"
     assert secrets.present() == {
         "ANTHROPIC_API_KEY": True, "SMTP_PASSWORD": False, "ACTION_TOKEN_SECRET": False,
-        "DIGEST_TO": False, "DIGEST_FROM": False, "SMTP_USERNAME": False,
+        "DIGEST_TO": False, "DIGEST_FROM": False, "SMTP_USERNAME": False, "AIRTABLE_TOKEN": False,
     }
 
 
@@ -464,12 +484,34 @@ def test_load_all_includes_the_secrets() -> None:
 def test_the_discover_sources_are_flags_and_a_misspelled_one_is_rejected(tmp_path: Path) -> None:
     """One flag per source so that a source that breaks is switched off alone and no silent typos."""
     system = _valid_system()
-    system["discover"]["sources"]["remotive"] = False
+    for name in ("remotive", "eighty_k", "probably_good"):
+        system["discover"]["sources"][name] = False
     loaded = load_system_config(_write(tmp_path, "system_config.yaml", system))
     assert loaded.discover.sources.enabled() == ["hn", "remoteok", "arbeitnow"]
 
     system["discover"]["sources"]["linkedin"] = True
     with pytest.raises(ConfigError, match="linkedin"):
+        load_system_config(_write(tmp_path, "system_config.yaml", system))
+
+
+@pytest.mark.parametrize("name", ["eighty_k", "probably_good"])
+def test_an_airtable_source_switched_on_without_its_table_is_rejected(tmp_path: Path, name: str) -> None:
+    """A board with nothing to read would fail every week, so the config refuses it up front."""
+    system = _valid_system()
+    system["discover"]["sources"][name] = True
+    system["discover"]["tables"].pop(name, None)
+    with pytest.raises(ConfigError, match=f"discover.tables.{name}"):
+        load_system_config(_write(tmp_path, "system_config.yaml", system))
+
+
+@pytest.mark.parametrize(
+    "table", [{"base": "tblIre0hJy2p9zks6", "table": "tblIre0hJy2p9zks6"}, {"base": "app0j3FyHgQeBYOKd", "table": "viwFqx25B4IhX0kwd"}]
+)
+def test_an_airtable_table_needs_a_base_id_and_a_table_id(tmp_path: Path, table: dict) -> None:
+    """A view id or the ids swapped would read the wrong thing or nothing, so both are checked."""
+    system = _valid_system()
+    system["discover"]["tables"]["eighty_k"] = table
+    with pytest.raises(ConfigError, match="eighty_k"):
         load_system_config(_write(tmp_path, "system_config.yaml", system))
 
 

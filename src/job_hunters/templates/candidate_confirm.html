@@ -32,13 +32,13 @@
   {% endif %}
   {% if candidate.page_url %}
     <div class="meta" style="padding-top:6px;">
-      <a href="{{ candidate.page_url }}" rel="noreferrer">{{ candidate.page_url }}</a>
+      {{ candidate.page_url | link_to(candidate.page_url, rel="noreferrer") }}
     </div>
   {% endif %}
   {% if candidate.seen %}
     <ol class="timeline">
       {% for title, url in candidate.seen %}
-        <li><a href="{{ url }}" rel="noreferrer">{{ title }}</a></li>
+        <li>{{ url | link_to(title, rel="noreferrer") }}</li>
       {% endfor %}
     </ol>
   {% endif %}

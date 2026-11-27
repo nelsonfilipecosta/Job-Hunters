@@ -50,7 +50,7 @@ from .tables import (
     as_utc,
     utcnow,
 )
-from .normalize import content_hash, normalize_company, raw_hash
+from .normalize import content_hash, normalize_company, raw_hash, web_link
 from .scoring import Prefilter
 from .sources import get_discover_source
 from .sources.base import DiscoverSource, FetchResult, RawPosting, default_client
@@ -286,7 +286,7 @@ def scan_source(
         if dry_run:
             continue
 
-        name, roles, careers_url = posting.company_name, [posting.title], None
+        name, roles, careers_url = posting.company_name, [posting.title], posting.careers_url
         if name is None:
             if budget.stopped is not None or budget.remaining <= 0:
                 outcome.capped += 1
@@ -306,6 +306,7 @@ def scan_source(
             outcome.extracted += 1
             name, roles, careers_url = extraction.company, extraction.roles, extraction.careers_url
 
+        careers_url = web_link(careers_url)
         _store_sighting(session, posting, name, now)
         if name is None or not normalize_company(name):
             outcome.unattributed += 1
@@ -506,7 +507,7 @@ def run_discover(
         for name in names:
             try:
                 with session_scope() as session:
-                    adapter = cache.get(name) or get_discover_source(name)
+                    adapter = cache.get(name) or get_discover_source(name, config)
                     cache[name] = adapter
                     report.sources.append(scan_source(
                         session, adapter, prefilter=prefilter, watched=watched, extractor=lazy,

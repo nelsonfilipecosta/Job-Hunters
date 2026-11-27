@@ -13,6 +13,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from markupsafe import Markup, escape
+
+from .normalize import web_link
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
 
@@ -32,7 +35,19 @@ def environment() -> Environment:
     # Every stored time is UTC. A template that prints a time passes it through this
     # filter first, so the reader sees the configured timezone and nothing else does.
     env.filters["local"] = to_local
+    # Every link whose address came from a job board, a discover source or the
+    # model goes through this filter, so none of them can become a `javascript:` link.
+    env.filters["link_to"] = link_to
     return env
+
+
+def link_to(url: str | None, text: object, **attributes: str) -> Markup:
+    """An escaped link to a web address or the escaped text alone when the address is not one."""
+    href = web_link(url)
+    if href is None:
+        return escape(text)
+    extra = "".join(f' {name}="{escape(value)}"' for name, value in attributes.items())
+    return Markup(f'<a href="{escape(href)}"{extra}>{escape(text)}</a>')
 
 
 def to_local(moment: datetime, timezone: str) -> datetime:

@@ -15,7 +15,7 @@
   <div style="font-size:15px;font-weight:600;">
     {% if card.score is not none %}<span class="score">{{ card.score }}</span>{% endif %}
     {% if card.apply_url %}
-      <a href="{{ card.apply_url }}" rel="noreferrer">{{ card.title }}</a>
+      {{ card.apply_url | link_to(card.title, rel="noreferrer") }}
     {% else %}
       {{ card.title }}
     {% endif %}
