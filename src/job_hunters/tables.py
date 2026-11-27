@@ -90,13 +90,6 @@ class AtsType(StrEnum):
     WORKDAY = "workday"
 
 
-class Tier(StrEnum):
-    LAB = "lab"
-    BIGTECH = "bigtech"
-    INFRA = "infra"
-    DISCOVERED = "discovered"  # added by the promotion loop
-
-
 class SourceKind(StrEnum):
     """Where a sighting came from. ATS boards and aggregators share one table."""
 
@@ -203,7 +196,6 @@ class Company(Base):
     # keeps one adapter's requirements from leaking into the others' columns.
     ats_config: Mapped[dict] = mapped_column(JSON, default=dict)
 
-    tier: Mapped[str] = mapped_column(String(20), default=Tier.DISCOVERED)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

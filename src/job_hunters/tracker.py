@@ -84,7 +84,7 @@ TERMINAL_EVENTS: frozenset[str] = frozenset(
 )
 
 # Where a terminal event leaves an application. The dashboard folds these away
-# under the pipeline, while the funnel and the response rates still count them.
+# under the pipeline, while the funnel still counts them.
 ENDED_STATUSES: frozenset[str] = frozenset(EVENT_STATUS[event] for event in TERMINAL_EVENTS)
 
 # The steps a process can genuinely repeat (e.g., two technical rounds). These
@@ -521,7 +521,6 @@ class TrackedApplication:
     job_id: int
     title: str
     company: str
-    tier: str
     status: str
     applied_at: datetime | None
     created_at: datetime
@@ -534,9 +533,9 @@ class TrackedApplication:
         """Whether an application was actually made, regardless of how it came to be recorded.
 
         `perform` writes the date and the first event together, so for anything
-        this project created the two agree. Accepting either keeps the funnel
-        and the response rate counting the same set of applications when a row
-        is edited by hand, which is the only way one of the two can go missing.
+        this project created the two agree. Accepting either keeps an application
+        in the funnel when a row is edited by hand, which is the only way one of
+        the two can go missing.
         """
         return self.applied_at is not None or any(
             event.event == EventKind.APPLIED for event in self.events
@@ -575,20 +574,6 @@ class Stage:
 
 
 @dataclass(frozen=True)
-class Rate:
-    """How often one slice of the applications got an answer."""
-
-    label: str
-    applied: int
-    responded: int
-
-    @property
-    def rate(self) -> float:
-        """The share that got an answer or zero when nothing was sent yet."""
-        return self.responded / self.applied if self.applied else 0.0
-
-
-@dataclass(frozen=True)
 class OpenRole:
     """One job above the threshold that has been neither applied to nor dismissed."""
 
@@ -617,8 +602,6 @@ class Dashboard:
     dismissed_total: int = 0
     funnel: tuple[Stage, ...] = ()
     endings: tuple[Stage, ...] = ()
-    by_source: tuple[Rate, ...] = ()
-    by_tier: tuple[Rate, ...] = ()
     open_roles: tuple[OpenRole, ...] = ()
     open_total: int = 0
 
@@ -631,12 +614,6 @@ class Dashboard:
     def applied_total(self) -> int:
         """How many applications have actually been sent."""
         return sum(1 for a in self.applications if a.sent)
-
-    @property
-    def response_rate(self) -> float:
-        """The share of sent applications that got an answer."""
-        answered = sum(1 for a in self.applications if a.sent and a.responded)
-        return answered / self.applied_total if self.applied_total else 0.0
 
     @property
     def is_empty(self) -> bool:
@@ -662,7 +639,7 @@ def build_dashboard(
     open_limit: int = 200,
     dismissed_limit: int = 25,
 ) -> Dashboard:
-    """Counts the pipeline, the funnel and the response rates in one pass over the tables."""
+    """Counts the pipeline and the funnel in one pass over the tables."""
     now = now or utcnow()
     profile = config.search_profile
     tracked = _tracked_applications(session)
@@ -685,8 +662,6 @@ def build_dashboard(
         dismissed_total=dismissed_total,
         funnel=_funnel(active),
         endings=_funnel(active, FUNNEL_ENDINGS),
-        by_source=_rates(active, lambda a: a.source),
-        by_tier=_rates(active, lambda a: a.tier),
         open_roles=open_roles,
         open_total=open_total,
     )
@@ -695,18 +670,17 @@ def build_dashboard(
 def _tracked_applications(session: Session) -> tuple[TrackedApplication, ...]:
     """Every application with its job, its board and its timeline (newest first)."""
     rows = session.execute(
-        select(Application, Job, Company.name, Company.tier)
+        select(Application, Job, Company.name)
         .join(Job, Application.job_id == Job.id)
         .join(Company, Job.company_id == Company.id)
         .order_by(Application.created_at.desc(), Application.id.desc())
     ).all()
-    sources = _primary_sources(session, [job.id for _, job, _, _ in rows])
+    sources = _primary_sources(session, [job.id for _, job, _ in rows])
     return tuple(
         TrackedApplication(
             job_id=job.id,
             title=job.title,
             company=company_name,
-            tier=tier,
             status=application.status,
             applied_at=as_utc(application.applied_at),
             created_at=as_utc(application.created_at),
@@ -717,7 +691,7 @@ def _tracked_applications(session: Session) -> tuple[TrackedApplication, ...]:
                 for e in application.events
             ),
         )
-        for application, job, company_name, tier in rows
+        for application, job, company_name in rows
     )
 
 
@@ -802,21 +776,6 @@ def _funnel(
         Stage(stage, count, count / applied if applied else 0.0)
         for stage, count in reached.items()
         if stage != EventKind.APPLIED
-    )
-
-
-def _rates(applications: tuple[TrackedApplication, ...], key) -> tuple[Rate, ...]:
-    """Response rate per slice (biggest first) over applications that were sent."""
-    counts: dict[str, list[int]] = {}
-    for application in (a for a in applications if a.sent):
-        row = counts.setdefault(key(application), [0, 0])
-        row[0] += 1
-        row[1] += 1 if application.responded else 0
-    return tuple(
-        Rate(label, applied, responded)
-        for label, (applied, responded) in sorted(
-            counts.items(), key=lambda item: (-item[1][0], item[0])
-        )
     )
 
 

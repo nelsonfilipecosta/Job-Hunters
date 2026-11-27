@@ -39,7 +39,7 @@ from .probe import probe
 from .evaluate import run_evaluation
 from .judge import Usage, Verdict, cache_minimum_tokens
 from .mailer import DeliveryError
-from .tables import CandidateCompany, Tier
+from .tables import CandidateCompany
 from .promote import (
     PromoteError,
     approve,
@@ -47,6 +47,7 @@ from .promote import (
     review_queue,
     slug_for,
     unreject,
+    watchlist_columns,
     watchlist_line,
 )
 from .scoring import Candidate, group_by_text, run_scoring
@@ -189,10 +190,11 @@ def cmd_probe(args: argparse.Namespace) -> int:
     print()
     print("Add to config/companies_watchlist.yaml:")
     best = max(with_postings, key=lambda h: h.job_count)
-    # The same line `promote --approve` writes, so a name YAML would misread is quoted,
-    # minus the tier: that is yours to pick, and "discovered" would claim the loop found it.
+    # The same line `promote --approve` writes, so a name YAML would misread is quoted
+    # and the columns match the ones the watchlist already uses.
     name = args.name.strip()
-    print("  " + watchlist_line(slug_for(name), name, best.ats, best.token, tier=None))
+    columns = watchlist_columns(paths.WATCHLIST_PATH)
+    print("  " + watchlist_line(slug_for(name), name, best.ats, best.token, columns))
     return 0
 
 
@@ -390,12 +392,12 @@ def cmd_discover(args: argparse.Namespace) -> int:
 
 def cmd_promote(args: argparse.Namespace) -> int:
     """Handle `job-hunters promote`: list the queue and approve or reject a candidate."""
-    if args.approve is None and (args.slug or args.name or args.tier != Tier.DISCOVERED.value):
-        print("Error: --slug, --name and --tier only mean something with --approve.", file=sys.stderr)
+    if args.approve is None and (args.slug or args.name):
+        print("Error: --slug and --name only mean something with --approve.", file=sys.stderr)
         return 1
     if args.approve is not None:
         with session_scope() as session:
-            done = approve(session, args.approve, slug=args.slug, name=args.name, tier=args.tier)
+            done = approve(session, args.approve, slug=args.slug, name=args.name)
             print(f"Added {done.candidate.name} to {done.path.name}:")
             print(f"  {done.line}")
             print(f"Its board is fetched on the next ingest "
@@ -568,7 +570,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     discover.set_defaults(func=cmd_discover)
 
-    # `job-hunters promote [--review | --approve ID [--slug SLUG] [--name NAME] [--tier TIER]
+    # `job-hunters promote [--review | --approve ID [--slug SLUG] [--name NAME]
     #                       | --reject ID | --unreject ID]`
     promote = subparsers.add_parser(
         "promote", help="review the discovered companies and append approved ones to the watchlist"
@@ -597,10 +599,6 @@ def build_parser() -> argparse.ArgumentParser:
     promote.add_argument(
         "--name", metavar="NAME",
         help="the display name to give an approved company (default: as it was seen)"
-    )
-    promote.add_argument(
-        "--tier", choices=[t.value for t in Tier], default=Tier.DISCOVERED.value,
-        help="the tier to file an approved company under (default: discovered)"
     )
     promote.set_defaults(func=cmd_promote)
 

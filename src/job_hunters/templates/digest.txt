@@ -59,7 +59,7 @@ NEW COMPANIES ({{ digest.new_companies | length }})
 Added to the watchlist this week. Their postings are already part of the ingest and
 every role scoring {{ digest.threshold }} or above appears in the sections above.
 {% for company in digest.new_companies %}
-  {{ company.name }} - {{ company.tier }} - {{ company.ats }} - {{ company.open_postings }} open posting{{ '' if company.open_postings == 1 else 's' }} - added {{ company.added.strftime('%d %b') }}
+  {{ company.name }} - {{ company.ats }} - {{ company.open_postings }} open posting{{ '' if company.open_postings == 1 else 's' }} - added {{ company.added.strftime('%d %b') }}
 {% endfor %}
 {% endif %}
 {% if digest.pending_candidates %}

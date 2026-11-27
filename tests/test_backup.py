@@ -74,7 +74,7 @@ def test_a_write_in_flight_does_not_reach_a_half_written_copy(
 ) -> None:
     """The reason this uses SQLite's backup API and not `cp`: WAL keeps the newest rows elsewhere."""
     session.add(Company(slug="beta", name="Beta", ats_type="lever",
-                        ats_config={"token": "beta"}, tier="lab"))
+                        ats_config={"token": "beta"}))
     session.commit()
 
     report = backup_database(tmp_path / "out", db_path=_db_path(), now=NOW)

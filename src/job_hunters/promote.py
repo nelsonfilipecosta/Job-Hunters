@@ -14,6 +14,7 @@ file, which is what makes an approved company's jobs appear.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -26,7 +27,7 @@ from . import paths
 from .config import CompanyEntry, ConfigError, load_watchlist
 from .discover import Watched, reconcile
 from .sources import board_page
-from .tables import CandidateCompany, CandidateStatus, Tier, utcnow
+from .tables import CandidateCompany, CandidateStatus, utcnow
 from .normalize import normalize_company, web_link
 
 
@@ -159,14 +160,43 @@ def slug_for(name: str) -> str:
     return slug
 
 
-def watchlist_line(slug: str, name: str, ats: str, token: str, tier: str | None) -> str:
-    """One watchlist entry in the flow style the file uses and quoted only where YAML needs it.
+def watchlist_line(
+    slug: str, name: str, ats: str, token: str, columns: tuple[int, int, int] | None = None
+) -> str:
+    """One watchlist entry in the flow style the file uses, padded to `columns` when given."""
+    line = f"- {{ slug: {slug},"
+    rest = (f"name: {_scalar(name)},", f"ats: {ats},", f"token: {token} }}")
+    # A field starts at its column when the line so far leaves room for it and one
+    # space later when it does not, so a long slug sticks out and the rest still lines up.
+    for field, column in zip(rest, columns or (0, 0, 0), strict=True):
+        line = f"{line.ljust(column)} {field}"
+    return line
 
-    Without a tier the entry loads with the default one. `probe` leaves it out because a company
-    you looked up yourself is not one the loop discovered.
-    """
-    tail = f", tier: {tier}" if tier else ""
-    return f"- {{ slug: {slug}, name: {_scalar(name)}, ats: {ats}, token: {token}{tail} }}"
+
+# One entry in the flow style above. A name with a comma or a quote is always quoted.
+_ENTRY_LINE = re.compile(
+    r'^- \{ slug: [^\s,]+,\s+name: (?P<name>"(?:[^"\\]|\\.)*"|[^,"]+?),'
+    r"\s+ats: (?P<ats>[^\s,]+),\s+token: (?P<token>[^\s,}]+) \}$"
+)
+
+
+def watchlist_columns(path: Path) -> tuple[int, int, int] | None:
+    """Where most entries of the file start their name, ats and token or None when they share no columns."""
+    try:
+        entries = [line for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("- ")]
+    except OSError:
+        return None
+    # A column is the position of the space before its key, as `watchlist_line` counts it.
+    shared = Counter(
+        tuple(match.start(key) - len(f" {key}: ") for key in ("name", "ats", "token"))
+        for match in map(_ENTRY_LINE.match, entries)
+        if match
+    )
+    if not shared:
+        return None
+    columns, count = shared.most_common(1)[0]
+    # Columns that half the entries or fewer use are their own spacing and not a layout.
+    return columns if 2 * count > len(entries) else None
 
 
 # Bare words YAML would read as something other than a string.
@@ -191,7 +221,6 @@ def approve(
     *,
     slug: str | None = None,
     name: str | None = None,
-    tier: str = Tier.DISCOVERED,
     watchlist_path: Path | None = None,
     now: datetime | None = None,
 ) -> Approval:
@@ -217,7 +246,10 @@ def approve(
         )
     display = (name or candidate.name).strip()
     chosen = slug or slug_for(display)
-    line = watchlist_line(chosen, display, candidate.ats_type, candidate.ats_token, tier)
+    # Padded to the columns the file already uses, so the new line lines up with the rest.
+    line = watchlist_line(
+        chosen, display, candidate.ats_type, candidate.ats_token, watchlist_columns(path)
+    )
 
     # Validate the entry alone first and then against the file it is about to join.
     try:
@@ -252,9 +284,6 @@ def approve(
     return Approval(candidate=candidate, slug=chosen, line=line, path=path)
 
 
-DISCOVERED_HEADER = "# --- Discovered by the promotion loop ------------------------------------"
-
-
 def append_line(path: Path, line: str) -> None:
     """Adds one line to the end of the file touching nothing above it."""
     try:
@@ -262,8 +291,6 @@ def append_line(path: Path, line: str) -> None:
         with path.open("a", encoding="utf-8") as handle:
             if existing and not existing.endswith("\n"):
                 handle.write("\n")
-            if DISCOVERED_HEADER not in existing:
-                handle.write(f"\n{DISCOVERED_HEADER}\n\n")
             handle.write(line + "\n")
     except OSError as exc:
         raise PromoteError(

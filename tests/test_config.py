@@ -310,7 +310,7 @@ def test_suppress_after_below_demote_after_is_rejected(tmp_path: Path) -> None:
 
 def test_greenhouse_entry_without_a_token_is_rejected(tmp_path: Path) -> None:
     """A Greenhouse company with no board token is refused."""
-    entries = [{"slug": "acme", "name": "Acme", "ats": "greenhouse", "tier": "lab"}]
+    entries = [{"slug": "acme", "name": "Acme", "ats": "greenhouse"}]
     with pytest.raises(ConfigError, match="token"):
         load_watchlist(_write(tmp_path, "companies_watchlist.yaml", entries))
 
@@ -318,7 +318,7 @@ def test_greenhouse_entry_without_a_token_is_rejected(tmp_path: Path) -> None:
 def test_workday_entry_requires_tenant_and_site(tmp_path: Path) -> None:
     """A Workday company is refused unless tenant, wd and site are all present."""
     entries = [
-        {"slug": "nvidia", "name": "NVIDIA", "ats": "workday", "tier": "bigtech",
+        {"slug": "nvidia", "name": "NVIDIA", "ats": "workday",
          "ats_config": {"tenant": "nvidia"}}
     ]
     with pytest.raises(ConfigError, match="site"):
@@ -328,7 +328,7 @@ def test_workday_entry_requires_tenant_and_site(tmp_path: Path) -> None:
 def test_workday_entry_with_full_config_is_accepted(tmp_path: Path) -> None:
     """A fully configured Workday company loads, so the check is not too strict."""
     entries = [
-        {"slug": "nvidia", "name": "NVIDIA", "ats": "workday", "tier": "bigtech",
+        {"slug": "nvidia", "name": "NVIDIA", "ats": "workday",
          "ats_config": {"tenant": "nvidia", "wd": "wd5",
                         "site": "NVIDIAExternalCareerSite"}}
     ]

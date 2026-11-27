@@ -171,7 +171,6 @@ class NewCompany:
     """One company that joined the watchlist this week as the email shows it."""
 
     name: str
-    tier: str
     ats: str
     open_postings: int
     added: date
@@ -394,7 +393,6 @@ def _new_companies(session: Session, now: datetime, timezone: str) -> list[NewCo
     return [
         NewCompany(
             name=company.name,
-            tier=company.tier,
             ats=company.ats_type,
             open_postings=open_counts.get(company.id, 0),
             added=to_local(as_utc(company.created_at), timezone).date(),

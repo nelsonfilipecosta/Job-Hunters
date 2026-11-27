@@ -108,7 +108,7 @@ Each entry carries four links that point at the local web service: **Draft CV**,
 
 *Note:* The two drafting links (Draft CV and Draft Cover Letter) are in place but answer with a notice until the tailoring agent exists - see [Future Work](#future-work).
 
-The dashboard at `http://localhost:8000` shows the open roles above threshold, the pipeline of applications by status, the funnel (how many ever reached each stage) and response rates.
+The dashboard at `http://localhost:8000` shows the open roles above threshold, the pipeline of applications by status and the funnel (how many ever reached each stage).
 
 ### 6. Discover and Promote
 
@@ -202,7 +202,7 @@ The three YAML files under `config/` describe the job search and are validated a
 |---|---|
 | `search_profile.yaml` | Titles to include and exclude, strong and supporting keywords, seniority, where you are based, which locations and work modes count as priority or acceptable, where you can work without sponsorship, the score threshold, and the rubric, score bands, guidance and worked examples pasted into the judge's prompt. |
 | `system_config.yaml` | Timezone, the base URL that links are built from, link lifetime, the four schedules and their misfire grace, which model each stage uses, the discover sources, their caps and the Airtable tables two of them read, the SMTP server, repeat-suppression settings, backup retention. |
-| `companies_watchlist.yaml` | One line per company with slug, display name, ATS, token and a tier label. |
+| `companies_watchlist.yaml` | One line per company with slug, display name, ATS and token. |
 
 Nothing in `config/` is secret and all three files are tracked in git. Secrets and anything that identifies you go in `.env` and your CV goes in `profile/` as markdown. Neither are tracked by git - see [What stays private](#what-stays-private).
 
@@ -280,7 +280,7 @@ Two services share one image and one database volume. `web` serves the dashboard
 | `digest [--dry-run]` | Build the email and send it, or print the HTML instead |
 | `backup` | Write a timestamped copy of the database to `backups/` |
 | `discover [--only SOURCE] [--dry-run]` | Read the discover sources and queue new companies |
-| `promote [--review] [--approve ID] [--reject ID] [--slug] [--name] [--tier]` | Review the queue; append or silence a company |
+| `promote [--review] [--approve ID] [--reject ID] [--slug] [--name]` | Review the queue and append or silence a company |
 
 ## Data and Confidentiality
 
