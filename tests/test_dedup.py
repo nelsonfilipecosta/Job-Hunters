@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from conftest import FakeAdapter, make_posting, make_source, ok
+from conftest import FakeAdapter, make_posting, make_source, ok, same_name_on
 from job_hunters.dedup import (
     FUZZY_THRESHOLD,
     canonical_key,
@@ -39,7 +39,7 @@ def test_the_same_role_from_two_sources_collapses_to_one_job(
         "ashby", make_posting("ab-9", "Research Scientist - Post Training", source="ashby")
     )
     ingest_company(session, company, greenhouse, NOW)
-    ingest_company(session, company, ashby, NOW)
+    ingest_company(session, same_name_on(session, company, "ashby"), ashby, NOW)
     session.commit()
 
     assert _count(session, JobSource) == 2

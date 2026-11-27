@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any, ClassVar
@@ -378,6 +379,12 @@ REQUIRED_ATS_KEYS: dict[str, tuple[str, ...]] = {
 }
 
 
+def board_key(ats: str, ats_config: Mapping[str, Any]) -> tuple[str, ...]:
+    """Which board an ATS and its connection details name (ignoring case)."""
+    keys = REQUIRED_ATS_KEYS.get(ats, ())
+    return (str(ats), *(str(ats_config.get(key, "")).strip().lower() for key in keys))
+
+
 class CompanyEntry(StrictModel):
     slug: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]*$")]
     name: NonEmptyStr
@@ -401,6 +408,11 @@ class CompanyEntry(StrictModel):
             )
         self.ats_config = merged
         return self
+
+    @property
+    def board(self) -> tuple[str, ...]:
+        """The board this entry watches, which no other entry may watch too."""
+        return board_key(self.ats, self.ats_config)
 
     def to_company_kwargs(self) -> dict[str, Any]:
         """Column values for a `companies` row."""
@@ -551,7 +563,7 @@ def load_system_config(path: Path | None = None) -> SystemConfig:
 
 
 def load_watchlist(path: Path | None = None) -> list[CompanyEntry]:
-    """Loads `companies_watchlist.yaml` and rejects any duplicate company slug."""
+    """Loads `companies_watchlist.yaml` and rejects a slug or a board listed twice."""
     target = path or paths.WATCHLIST_PATH
     raw = _read_yaml(target)
     if not isinstance(raw, list):
@@ -565,6 +577,16 @@ def load_watchlist(path: Path | None = None) -> list[CompanyEntry]:
     duplicates = sorted(slug for slug, count in counts.items() if count > 1)
     if duplicates:
         raise ConfigError(f"{target.name}: duplicate slug(s): {', '.join(duplicates)}")
+
+    by_board: dict[tuple[str, ...], list[str]] = {}
+    for entry in entries:
+        by_board.setdefault(entry.board, []).append(entry.slug)
+    shared = [" and ".join(slugs) for slugs in by_board.values() if len(slugs) > 1]
+    if shared:
+        raise ConfigError(
+            f"{target.name}: entries that watch the same board: {', '.join(shared)}. "
+            f"Keep one line per board."
+        )
     return entries
 
 

@@ -346,6 +346,26 @@ def test_duplicate_slug_is_rejected(tmp_path: Path) -> None:
         load_watchlist(_write(tmp_path, "companies_watchlist.yaml", entries))
 
 
+def test_two_entries_on_one_board_are_rejected(tmp_path: Path) -> None:
+    """Two slugs on one board would both claim its postings, so the file is refused whatever the case."""
+    entries = [
+        {"slug": "far-ai", "name": "FAR AI", "ats": "ashby", "token": "far.ai"},
+        {"slug": "far", "name": "FAR", "ats": "ashby", "token": "FAR.AI"},
+    ]
+    with pytest.raises(ConfigError, match="same board: far-ai and far"):
+        load_watchlist(_write(tmp_path, "companies_watchlist.yaml", entries))
+
+
+def test_one_token_on_two_ats_names_two_boards(tmp_path: Path) -> None:
+    """The same token on Greenhouse and on Lever names two different boards, so both entries load."""
+    entries = [
+        {"slug": "acme", "name": "Acme", "ats": "greenhouse", "token": "acme"},
+        {"slug": "acme-labs", "name": "Acme Labs", "ats": "lever", "token": "acme"},
+    ]
+    loaded = load_watchlist(_write(tmp_path, "companies_watchlist.yaml", entries))
+    assert [entry.slug for entry in loaded] == ["acme", "acme-labs"]
+
+
 def test_bad_entry_error_names_its_index(tmp_path: Path) -> None:
     """A bad entry is reported by its position, which matters in a 28-line file."""
     entries = [

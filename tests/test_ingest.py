@@ -14,7 +14,16 @@ from conftest import FakeAdapter, failed, make_posting, ok
 from job_hunters.config import CompanyEntry
 from job_hunters import ingest as ingest_module
 from job_hunters.ingest import ingest_company, run_ingest, sync_companies
-from job_hunters.tables import Company, FetchRun, FetchStatus, Job, JobSource, as_utc
+from job_hunters.tables import (
+    Application,
+    ApplicationStatus,
+    Company,
+    FetchRun,
+    FetchStatus,
+    Job,
+    JobSource,
+    as_utc,
+)
 from job_hunters.sources.base import parse_iso_datetime
 
 NOW = datetime(2026, 9, 1, tzinfo=UTC)
@@ -128,12 +137,48 @@ def test_a_posting_that_returns_is_reopened(session: Session, company: Company) 
     assert _counts(session) == (2, 2), "reopening must not duplicate anything"
 
 
-def test_closing_is_scoped_to_the_source_that_was_fetched(session: Session, company: Company) -> None:
-    """A Greenhouse fetch says nothing about postings that came from Ashby."""
-    ingest_company(session, company, FakeAdapter.returning("ashby", make_posting("a", source="ashby")), NOW)
-    ingest_company(session, company, FakeAdapter.returning("greenhouse", make_posting("g")), LATER)
+def test_a_company_that_moves_to_another_ats_has_its_old_postings_closed(
+    session: Session, company: Company
+) -> None:
+    """A company is fetched from one board, so only its new board can close what the old one listed."""
+    old_board = FakeAdapter.returning(
+        "lever", make_posting("l1", source="lever"), make_posting("l2", "Research Engineer", source="lever")
+    )
+    new_board = FakeAdapter.returning("ashby", make_posting("a1", "Member of Technical Staff", source="ashby"))
+    ingest_company(session, company, old_board, NOW)
+    report = ingest_company(session, company, new_board, LATER)
     session.commit()
-    assert _open_ids(session) == {"a", "g"}
+    assert _open_ids(session) == {"a1"}
+    assert report.closed == 2
+
+
+def test_a_role_on_both_boards_links_to_the_new_one_after_a_move(
+    session: Session, company: Company
+) -> None:
+    """The job stays one job and its link moves off the board that is no longer watched."""
+    old_board = FakeAdapter.returning(
+        "lever", make_posting("l1", source="lever", url="https://jobs.lever.co/acme/l1")
+    )
+    new_board = FakeAdapter.returning(
+        "ashby", make_posting("a1", source="ashby", url="https://jobs.ashbyhq.com/acme/a1")
+    )
+    ingest_company(session, company, old_board, NOW)
+    report = ingest_company(session, company, new_board, LATER)
+    session.commit()
+    assert _counts(session) == (2, 1)
+    assert report.closed == 1 and report.repointed == 1
+    assert session.scalar(select(Job)).apply_url == "https://jobs.ashbyhq.com/acme/a1"
+
+
+def test_a_new_board_that_lists_nothing_leaves_the_old_postings_open(
+    session: Session, company: Company
+) -> None:
+    """An empty list is also what a wrong token returns, so a move closes nothing until the new board lists something."""
+    ingest_company(session, company, FakeAdapter.returning("lever", make_posting("l1", source="lever")), NOW)
+    report = ingest_company(session, company, FakeAdapter("ashby", ok()), LATER)
+    session.commit()
+    assert _open_ids(session) == {"l1"}
+    assert report.closed == 0
 
 
 def test_an_adapter_that_raises_is_recorded_as_a_failure_not_a_crash(
@@ -248,6 +293,110 @@ def test_sync_companies_upserts_and_deactivates(session: Session) -> None:
     assert rows["a"].name == "A Renamed" and rows["a"].ats_type == "lever"
     assert rows["a"].ats_config == {"token": "a2"}
     assert rows["b"].active is False, "removed from the watchlist: deactivated, not deleted"
+
+
+def test_a_company_removed_from_the_watchlist_has_its_postings_closed(session: Session) -> None:
+    """Nothing fetches a company once it leaves the file, so the sync closes its postings."""
+    acme = CompanyEntry(slug="acme", name="Acme", ats="greenhouse", token="acme")
+    beta = CompanyEntry(slug="beta", name="Beta", ats="lever", token="beta")
+    adapters = {
+        "greenhouse": FakeAdapter.returning("greenhouse", make_posting("1")),
+        "lever": FakeAdapter.returning("lever", make_posting("2", source="lever")),
+    }
+    run_ingest(adapters=adapters, watchlist=[acme, beta])
+    assert _open_ids(session) == {"1", "2"}
+
+    run_ingest(adapters=adapters, watchlist=[acme])
+    assert _open_ids(session) == {"1"}
+
+    run_ingest(adapters=adapters, watchlist=[acme, beta])
+    assert _open_ids(session) == {"1", "2"}, "added back, its board reopens what it still lists"
+    assert _counts(session) == (2, 2)
+
+
+def test_a_company_switched_off_has_its_postings_closed(session: Session) -> None:
+    """`active: false` stops the fetches in the same way, so it closes the postings too."""
+    adapters = {"greenhouse": FakeAdapter.returning("greenhouse", make_posting("1"))}
+    run_ingest(adapters=adapters, watchlist=[
+        CompanyEntry(slug="acme", name="Acme", ats="greenhouse", token="acme")
+    ])
+
+    report = run_ingest(adapters=adapters, watchlist=[
+        CompanyEntry(slug="acme", name="Acme", ats="greenhouse", token="acme", active=False)
+    ])
+
+    assert report.companies == []
+    assert _open_ids(session) == set()
+
+
+def test_a_job_shared_with_a_still_watched_entry_moves_onto_its_posting(session: Session) -> None:
+    """Two entries with one name share jobs, so removing one must not leave a job on a dead link."""
+    first = CompanyEntry(slug="acme", name="Acme", ats="greenhouse", token="acme")
+    second = CompanyEntry(slug="acme-labs", name="Acme", ats="lever", token="acme-labs")
+    adapters = {
+        "greenhouse": FakeAdapter.returning("greenhouse", make_posting("1", url="https://example.test/gh")),
+        "lever": FakeAdapter.returning(
+            "lever", make_posting("2", source="lever", url="https://example.test/lever")
+        ),
+    }
+    run_ingest(adapters=adapters, watchlist=[first, second])
+    assert _counts(session) == (2, 1)
+    assert session.scalar(select(Job)).apply_url == "https://example.test/gh"
+
+    run_ingest(adapters=adapters, watchlist=[second])
+
+    assert _open_ids(session) == {"2"}
+    assert session.scalar(select(Job)).apply_url == "https://example.test/lever"
+
+
+def test_a_renamed_slug_keeps_its_postings_jobs_and_applications(session: Session) -> None:
+    """A new slug on the board of one that left the file is the same company under a new name."""
+    adapters = {"lever": FakeAdapter.returning(
+        "lever", make_posting("1", source="lever"), make_posting("2", "Research Engineer", source="lever")
+    )}
+    run_ingest(adapters=adapters, watchlist=[
+        CompanyEntry(slug="acme", name="Acme", ats="lever", token="acme")
+    ])
+    job = session.scalar(select(Job).order_by(Job.id))
+    session.add(Application(job_id=job.id, status=ApplicationStatus.APPLIED))
+    session.commit()
+
+    report = run_ingest(adapters=adapters, watchlist=[
+        CompanyEntry(slug="acme-research", name="Acme Research", ats="lever", token="acme")
+    ])
+
+    assert _open_ids(session) == {"1", "2"}
+    assert report.total("skipped") == 0 and report.total("new_jobs") == 0
+    (company,) = session.scalars(select(Company)).all()
+    assert (company.slug, company.name, company.active) == ("acme-research", "Acme Research", True)
+    assert session.scalar(select(Application)).job.company_id == company.id
+
+
+def test_a_company_added_back_under_a_new_slug_takes_back_its_row(session: Session) -> None:
+    """If removed first and added back later, the postings of its board reopen instead of being refused."""
+    adapters = {"lever": FakeAdapter.returning("lever", make_posting("1", source="lever"))}
+    run_ingest(adapters=adapters, watchlist=[
+        CompanyEntry(slug="acme", name="Acme", ats="lever", token="acme")
+    ])
+    run_ingest(adapters=adapters, watchlist=[])
+    assert _open_ids(session) == set()
+
+    report = run_ingest(adapters=adapters, watchlist=[
+        CompanyEntry(slug="acme-ai", name="Acme AI", ats="lever", token="ACME")
+    ])
+
+    assert _open_ids(session) == {"1"}
+    assert report.total("skipped") == 0
+    assert [c.slug for c in session.scalars(select(Company))] == ["acme-ai"]
+
+
+def test_a_new_slug_on_another_board_is_a_new_company(session: Session) -> None:
+    """Only the same board makes a rename, so an unrelated entry never inherits a removed one."""
+    sync_companies(session, [CompanyEntry(slug="acme", name="Acme", ats="lever", token="acme")])
+    sync_companies(session, [CompanyEntry(slug="beta", name="Beta", ats="ashby", token="acme")])
+    session.commit()
+    session.expire_all()
+    assert {c.slug: c.active for c in session.scalars(select(Company))} == {"acme": False, "beta": True}
 
 
 def test_run_ingest_only_fetches_the_requested_slugs(session: Session) -> None:
