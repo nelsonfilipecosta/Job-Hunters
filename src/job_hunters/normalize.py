@@ -22,6 +22,7 @@ import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from typing import Any
+from urllib.parse import urlsplit
 
 from . import regions
 from .tables import WorkMode
@@ -471,6 +472,30 @@ def normalize_company(name: str) -> str:
 def normalize_whitespace(text: str | None) -> str:
     """Collapses runs of whitespace. The stable form used inside content hashes."""
     return re.sub(r"\s+", " ", text or "").strip()
+
+
+# A bare address such as `jobs.acme.com/careers`: a dotted host, an optional port
+# and then nothing or a path, a query or a fragment.
+_BARE_ADDRESS = re.compile(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::\d+)?(?:[/?#]|$)")
+
+
+def web_link(value: Any) -> str | None:
+    """A text as an http(s) link or None when it is not one. A bare address gains `https://`."""
+    # Anything else, such as `javascript:` or `mailto:`, must never become a link
+    # on a page that carries signed action links.
+    text = value.strip() if isinstance(value, str) else ""
+    if not text.lower().startswith(("http://", "https://")):
+        if not _BARE_ADDRESS.match(text):
+            return None
+        text = f"https://{text}"
+    try:
+        parts = urlsplit(text)
+        host = parts.hostname
+    except ValueError:
+        return None
+    if parts.scheme.lower() not in ("http", "https") or not host:
+        return None
+    return text
 
 
 def sha256(*parts: str) -> str:

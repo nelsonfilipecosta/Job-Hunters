@@ -20,6 +20,7 @@ from job_hunters.normalize import (
     normalize_title,
     parse_location,
     raw_hash,
+    web_link,
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "locations.yaml"
@@ -176,3 +177,34 @@ def test_raw_hash_is_order_independent() -> None:
     """Two payloads with the same keys in a different order hash the same."""
     assert raw_hash({"a": 1, "b": [1, 2]}) == raw_hash({"b": [1, 2], "a": 1})
     assert raw_hash({"a": 1}) != raw_hash({"a": 2})
+
+
+@pytest.mark.parametrize(("text", "link"), [
+    ("https://jobs.lever.co/acme", "https://jobs.lever.co/acme"),
+    ("  HTTP://acme.com/careers ", "HTTP://acme.com/careers"),
+    ("axmed.teamtailor.com/jobs/1", "https://axmed.teamtailor.com/jobs/1"),
+    ("www.acme.com", "https://www.acme.com"),
+    ("acme.com/go?to=https://jobs.acme.com", "https://acme.com/go?to=https://jobs.acme.com"),
+])
+def test_a_web_address_is_kept_and_a_bare_one_gains_https(text: str, link: str) -> None:
+    """Some sources write a careers page without its scheme. It is still a real page."""
+    assert web_link(text) == link
+
+
+@pytest.mark.parametrize("text", [
+    "javascript:alert(document.cookie)",
+    " JavaScript://%0aalert(1)",
+    "java.script:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "mailto:jobs@acme.com",
+    "jobs@acme.com",
+    "ftp://acme.com",
+    "https://",
+    "http://[::1",
+    "careers page",
+    "",
+    None,
+])
+def test_anything_but_a_web_address_gives_no_link(text: str | None) -> None:
+    """A `javascript:` or `data:` link would run code on a page that carries signed action links."""
+    assert web_link(text) is None

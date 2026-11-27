@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpx2
 
+from ..normalize import web_link
 from ..tables import SourceKind
 from .base import FetchResult, RawPosting, SourceError, default_client, get_json, parse_iso_datetime
 
@@ -135,8 +136,8 @@ class EightyThousandHoursSource(AirtableSource):
     def _to_posting(record: dict[str, Any]) -> RawPosting:
         """Converts one row. The apply link often points straight at the company's board."""
         fields = record["fields"]
-        vacancy = _link(fields.get("Vacancy Button"))
-        vacancies_page = _link(fields.get("Org's vacancies page"))
+        vacancy = web_link(fields.get("Vacancy Button"))
+        vacancies_page = web_link(fields.get("Org's vacancies page"))
         return RawPosting(
             source=SourceKind.EIGHTY_K,
             source_job_id=record["id"],
@@ -163,7 +164,7 @@ class ProbablyGoodSource(AirtableSource):
     def _to_posting(record: dict[str, Any]) -> RawPosting:
         """Converts one row. A short link that ends in `undefined` leads nowhere and is dropped."""
         fields = record["fields"]
-        url = _link(fields.get("Job URL"))
+        url = web_link(fields.get("Job URL"))
         if url and url.rstrip("/").endswith("/undefined"):
             url = None
         return RawPosting(
@@ -182,12 +183,6 @@ class ProbablyGoodSource(AirtableSource):
 def _text(value: Any) -> str:
     """A field as stripped text or an empty string when it is missing or not text."""
     return value.strip() if isinstance(value, str) else ""
-
-
-def _link(value: Any) -> str | None:
-    """A field as a web link or None when it is not one."""
-    text = _text(value)
-    return text if text.startswith(("http://", "https://")) else None
 
 
 def _unquote(value: Any) -> str | None:

@@ -254,6 +254,26 @@ def test_a_careers_link_naming_a_board_is_tried_first_and_wins(session: Session)
     assert candidate.careers_url == "https://jobs.ashbyhq.com/prior-labs/123"
 
 
+def test_a_careers_link_that_is_not_a_web_address_is_never_stored(session: Session) -> None:
+    """The model copies the link out of a comment, so a `javascript:` one must not reach the dashboard."""
+    extractor, _ = _extractor(
+        Extraction(company="Prior Labs", roles=["Research Scientist"],
+                   careers_url="javascript:alert(document.cookie)")
+    )
+    prober = FakeProber({"prior labs": [board("ashby", "prior-labs", 3)]})
+    _run(session, _hn(comment("1", "Prior Labs | Berlin\nResearch scientist.")), extractor=extractor, prober=prober)
+    [candidate] = _candidates(session)
+    assert candidate.careers_url is None
+    assert (candidate.ats_type, candidate.ats_token) == ("ashby", "prior-labs")
+
+
+def test_a_careers_page_written_without_its_scheme_is_stored_as_a_web_link(session: Session) -> None:
+    """`axmed.teamtailor.com/jobs` is a real page, so it gains `https://` and is not dropped."""
+    _run(session, _remoteok(sighting("1", "Axmed", careers_url="axmed.teamtailor.com/jobs")), prober=FakeProber())
+    [candidate] = _candidates(session)
+    assert candidate.careers_url == "https://axmed.teamtailor.com/jobs"
+
+
 def test_a_fatal_extraction_error_stops_the_prose_and_not_the_other_sources(session: Session) -> None:
     """A rejected key ends the model calls. The structured sources still queue their companies."""
     extractor = Extractor(FakeAnthropic(api_error(anthropic.AuthenticationError, 401)), "m")

@@ -124,6 +124,21 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 
 app = FastAPI(title="Job-Hunters", lifespan=lifespan)
 
+NO_SCRIPTS = "script-src 'none'"
+_PAGES_WITH_SCRIPTS = frozenset(
+    {app.docs_url, app.redoc_url, app.swagger_ui_oauth2_redirect_url} - {None}
+)
+
+
+@app.middleware("http")
+async def forbid_scripts(request: Request, call_next):
+    """Adds a policy forbidding every script to each HTML page the app renders."""
+    response = await call_next(request)
+    is_page = response.headers.get("content-type", "").startswith("text/html")
+    if is_page and request.url.path not in _PAGES_WITH_SCRIPTS:
+        response.headers.setdefault("Content-Security-Policy", NO_SCRIPTS)
+    return response
+
 
 @app.get("/health")
 def health() -> dict[str, str]:

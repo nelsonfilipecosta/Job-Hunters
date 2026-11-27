@@ -23,6 +23,7 @@ from job_hunters.actions import Action, CandidateAction, action_url, sign, sign_
 from job_hunters.config import ConfigError, load_all, load_search_profile
 from job_hunters.ingest import ingest_company
 from job_hunters.normalize import normalize_company
+from job_hunters.templating import link_to
 from job_hunters.tables import (
     Application,
     CandidateCompany,
@@ -742,6 +743,52 @@ def test_every_queued_company_with_a_board_is_a_link(
         page = client.get("/").text
 
     assert 'href="https://jobs.ashbyhq.com/prior-labs"' in page
+
+
+def test_a_stored_link_that_is_not_a_web_address_is_shown_as_text(
+    session: Session, signed: str, watchlist: Path
+) -> None:
+    """A row stored before links were checked must still never become a `javascript:` link."""
+    row = _candidate(session, "Prior Labs")
+    row.careers_url = "javascript:alert(document.cookie)"
+    row.evidence = [{"source": "hn", "source_job_id": "1", "title": "Prior Labs | Berlin",
+                     "url": "javascript:alert(1)", "seen": "2026-09-14"}]
+    session.commit()
+
+    with TestClient(app) as client:
+        dashboard = client.get("/").text
+        confirm = client.get(f"/c/{_candidate_token(CandidateAction.APPROVE, row.id)}").text
+
+    for page in (dashboard, confirm):
+        assert "Prior Labs" in page
+        assert 'href="javascript' not in page.lower()
+    assert 'href="https://jobs.ashbyhq.com/prior-labs"' in dashboard, "the board stands in"
+
+
+def test_every_page_the_app_renders_forbids_scripts(
+    session: Session, signed: str, watchlist: Path
+) -> None:
+    """The pages run no script, so a link that slipped past the filter still could not run one."""
+    with TestClient(app) as client:
+        dashboard = client.get("/")
+        refusal = client.get("/a/not-a-token")
+        api_docs = client.get("/docs")
+
+    assert dashboard.headers["content-security-policy"] == "script-src 'none'"
+    assert refusal.headers["content-type"].startswith("text/html")
+    assert refusal.headers["content-security-policy"] == "script-src 'none'"
+    assert "content-security-policy" not in api_docs.headers, "FastAPI's own docs page needs its scripts"
+
+
+def test_a_link_escapes_its_address_its_text_and_its_attributes() -> None:
+    """Quotes or tags in the data of a board cannot break out of the link."""
+    html = str(link_to('https://acme.com/?a=1&b="x"', "R&D <Lead>", rel="noreferrer"))
+    assert html == '<a href="https://acme.com/?a=1&amp;b=&#34;x&#34;" rel="noreferrer">R&amp;D &lt;Lead&gt;</a>'
+
+
+def test_a_job_without_an_apply_link_shows_its_title_as_text() -> None:
+    """Before the filter, a missing link rendered as a link to the text `None`."""
+    assert str(link_to(None, "Research Scientist")) == "Research Scientist"
 
 
 def test_a_rejection_is_undone_from_the_rejected_list(
