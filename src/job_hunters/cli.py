@@ -47,6 +47,7 @@ from .promote import (
     review_queue,
     slug_for,
     unreject,
+    watchlist_columns,
     watchlist_line,
 )
 from .scoring import Candidate, group_by_text, run_scoring
@@ -189,9 +190,11 @@ def cmd_probe(args: argparse.Namespace) -> int:
     print()
     print("Add to config/companies_watchlist.yaml:")
     best = max(with_postings, key=lambda h: h.job_count)
-    # The same line `promote --approve` writes, so a name YAML would misread is quoted.
+    # The same line `promote --approve` writes, so a name YAML would misread is quoted
+    # and the columns match the ones the watchlist already uses.
     name = args.name.strip()
-    print("  " + watchlist_line(slug_for(name), name, best.ats, best.token))
+    columns = watchlist_columns(paths.WATCHLIST_PATH)
+    print("  " + watchlist_line(slug_for(name), name, best.ats, best.token, columns))
     return 0
 
 

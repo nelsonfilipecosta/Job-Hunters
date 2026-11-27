@@ -302,6 +302,28 @@ def test_probe_prints_a_line_the_watchlist_will_load_whatever_the_name(capsys, m
     assert (entry.slug, entry.name, entry.ats_config["token"]) == ("scale-ai-inc", "Scale AI, Inc.", "scaleai")
 
 
+def test_probe_pads_its_line_to_the_columns_of_the_watchlist(capsys, monkeypatch, tmp_path) -> None:
+    """A line pasted by hand then lines up with the rest of the file."""
+    from job_hunters.probe import Board
+
+    watchlist = tmp_path / "companies_watchlist.yaml"
+    watchlist.write_text(
+        "- { slug: anthropic,            name: Anthropic,            ats: greenhouse, token: anthropic }\n"
+        "- { slug: center-for-ai-safety, name: Center for AI Safety, ats: greenhouse, token: cais }\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("job_hunters.paths.WATCHLIST_PATH", watchlist)
+    board = Board("ashby", "goodfire", 12, "https://api.ashbyhq.com/posting-api/job-board/goodfire")
+    monkeypatch.setattr("job_hunters.cli.probe", lambda name, *args, **kwargs: [board])
+
+    assert main(["probe", "Goodfire"]) == 0
+    line = capsys.readouterr().out.strip().splitlines()[-1].strip()
+    keys = (" name: ", " ats: ", " token: ")
+    first = watchlist.read_text().splitlines()[0]
+    assert [line.index(key) for key in keys] == [first.index(key) for key in keys]
+    assert line.startswith("- { slug: goodfire,") and line.endswith("token: goodfire }")
+
+
 def test_discover_prints_each_source_and_the_queue_size(capsys, monkeypatch) -> None:
     """The table names every source and the last line says how many wait for review."""
     from job_hunters.discover import DiscoverReport, SourceReport
